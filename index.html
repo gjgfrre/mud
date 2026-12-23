@@ -3,37 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#1a120c">
-<title>刷坑 · 法拉利脱困</title>
+<meta name="theme-color" content="#12100e">
+<title>刷坑 · 撞散火柴人</title>
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
-  html,body{margin:0;height:100%;overflow:hidden;background:#150f0a;font-family:"Songti SC","STSong","SimSun",serif;color:#efe3cd;touch-action:none;overscroll-behavior:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#12100e;
+    font-family:"Songti SC","STSong","SimSun",serif;color:#efe3cd;touch-action:none;overscroll-behavior:none}
   #stage{display:block;width:100%;height:100%}
   #hud{position:fixed;inset:0;pointer-events:none;font-size:13px}
-  #hud .tl{position:absolute;left:16px;top:10px;text-shadow:0 1px 2px #000}
+  #hud .tl{position:absolute;left:16px;top:10px;text-shadow:0 1px 3px #000}
   #hud .tl b{color:#f2c14e;font-weight:400;letter-spacing:.1em}
-  #hud .tl small{display:block;color:#b7a382;font-size:11px;margin-top:2px}
+  #hud .tl small{display:block;color:#c3b494;font-size:11px;margin-top:3px}
   #hud .btns{position:absolute;right:14px;top:10px;display:flex;gap:8px;pointer-events:auto}
-  #hud button{background:rgba(25,18,12,.6);border:1px solid #5a4a30;color:#e0cf9f;border-radius:18px;
+  #hud button{background:rgba(20,15,10,.66);border:1px solid #5a4a30;color:#e0cf9f;border-radius:18px;
     padding:6px 12px;font-family:inherit;font-size:12px;letter-spacing:.08em}
   #hud button:active{background:rgba(201,162,39,.2)}
-  #hud .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:8px;color:#b7a382;font-size:11px}
-  #hud .strip i{display:block;width:120px;height:6px;border:1px solid #5a4a30;border-radius:3px;overflow:hidden;background:#241a12}
+  #hud .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:10px;color:#c3b494;font-size:11px}
+  #hud .strip i{display:block;width:110px;height:7px;border:1px solid #5a4a30;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.45)}
   #hud .strip i em{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a5a2b,#d99b45)}
+  #hud .strip i.dmg em{background:linear-gradient(90deg,#a33,#e65454)}
 
-  /* 左:摇杆 */
   #joy{position:fixed;left:5vw;bottom:7vh;width:150px;height:150px;border-radius:50%;
         background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.07), rgba(255,255,255,.02) 60%, transparent 70%);
         border:1px solid rgba(230,210,170,.18);touch-action:none}
   #joy .knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;
         background:radial-gradient(circle at 35% 30%, #f0dfb8, #b99a5e 70%, #7a6238);
         border:1px solid rgba(0,0,0,.35);box-shadow:0 4px 10px rgba(0,0,0,.5)}
-  #joyLbl{position:fixed;left:5vw;bottom:calc(7vh + 158px);color:#9d8a66;font-size:11px;letter-spacing:.16em}
   #joyArc{position:absolute;left:5px;top:5px;width:140px;height:70px;border-radius:140px 140px 0 0;
         background:rgba(242,193,78,.10);border:1px solid rgba(242,193,78,.30);border-bottom:none;
         transform-origin:70px 70px;pointer-events:none}
+  #joyLbl{position:fixed;left:5vw;bottom:calc(7vh + 158px);color:#9d8a66;font-size:11px;letter-spacing:.16em}
 
-  /* 右:拉杆 */
   #lever{position:fixed;right:5vw;bottom:7vh;width:86px;height:280px;border-radius:43px;
         background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
         border:1px solid rgba(230,210,170,.18);touch-action:none}
@@ -46,18 +46,30 @@
   #lever .hi,#lever .lo{position:absolute;left:0;right:0;text-align:center;color:#9d8a66;font-size:10px;letter-spacing:.12em}
   #lever .hi{top:-18px} #lever .lo{bottom:-18px}
 
-  /* 开场 / 竖屏 */
-  #start{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%, #2a1d12, #110b07 70%);
-    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+  #start,#portrait,#result{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    gap:12px;text-align:center;padding:18px}
+  #start{background:radial-gradient(circle at 50% 40%, #2a1d12, #110b07 70%)}
   #start h1{font-size:30px;letter-spacing:.3em;margin:0;color:#f2c14e;font-weight:400;text-indent:.3em}
-  #start p{margin:0;color:#b7a382;font-size:13px;line-height:1.9}
-  #start button{margin-top:8px;background:#f2c14e;border:0;color:#20160c;border-radius:26px;padding:13px 34px;
+  #start p{margin:0;color:#b7a382;font-size:13px;line-height:1.9;max-width:520px}
+  #start button{margin-top:6px;background:#f2c14e;border:0;color:#20160c;border-radius:26px;padding:13px 34px;
     font-family:inherit;font-size:15px;letter-spacing:.2em}
-  #portrait{position:fixed;inset:0;background:#110b07;display:none;align-items:center;justify-content:center;
-    flex-direction:column;gap:12px;text-align:center;color:#c8a86a;z-index:50}
+  #portrait{background:#110b07;display:none;align-items:center;justify-content:center;z-index:50}
   @media (orientation: portrait){ #portrait{display:flex} }
   #portrait .ph{width:74px;height:120px;border:2px solid #c8a86a;border-radius:10px;animation:rot 1.6s ease-in-out infinite}
   @keyframes rot{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+  #portrait button{margin-top:6px;background:#f2c14e;border:0;color:#20160c;border-radius:24px;padding:11px 28px;
+    font-family:inherit;font-size:14px;letter-spacing:.16em}
+
+  #result{background:rgba(10,8,6,.86);display:none;z-index:40}
+  #result .card2{background:#1b1611;border:1px solid #4a3d2a;border-radius:16px;padding:20px 26px;min-width:280px;max-width:420px}
+  #result h2{margin:0 0 6px;font-weight:400;font-size:15px;letter-spacing:.24em;color:#c9a227}
+  #result .grade{font-size:64px;line-height:1;color:#f2c14e;margin:6px 0 2px;font-family:Georgia,serif}
+  #result .gl{font-size:12px;color:#b7a382;letter-spacing:.2em;margin-bottom:12px}
+  #result .rows{font-size:13px;color:#e8dcc0;line-height:2;text-align:left}
+  #result .rows span{color:#c3b494}
+  #result .bts{display:flex;gap:10px;justify-content:center;margin-top:14px}
+  #result button{background:transparent;border:1px solid #7d6a2e;color:#c9a227;border-radius:20px;padding:9px 20px;
+    font-family:inherit;font-size:13px;letter-spacing:.1em}
 </style>
 </head>
 <body>
@@ -70,14 +82,16 @@
     <button id="btnNext">下一关</button>
     <button id="btnSound">音·开</button>
   </div>
-  <div class="strip"><span>陷泥</span><i><em id="stuckBar"></em></i><span>打滑</span><i><em id="slipBar"></em></i></div>
+  <div class="strip">
+    <span>火柴人</span><span id="smLeft">0/0</span>
+    <span>战损</span><i class="dmg"><em id="dmgBar"></em></i><span id="dmgTxt">0%</span>
+    <span id="timeTxt">0s</span>
+  </div>
 </div>
 
 <div id="joyLbl">方向</div>
-<div id="joy">
-  <div id="joyArc"></div>
-  <div class="knob" id="joyKnob"></div>
-</div>
+<div id="joy"><div id="joyArc"></div><div class="knob" id="joyKnob"></div></div>
+
 <div id="lever">
   <div class="hi">油门</div>
   <div class="mid"></div><div class="midlbl">空挡</div>
@@ -86,32 +100,48 @@
 </div>
 
 <div id="start">
-  <h1>刷 坑</h1>
-  <p>红色卡丁车,土路泥坑里挣扎求生<br>左边摇杆给方向(只认车头前面那 180°)· 右边拉杆:上油门/中空挡/下倒车</p>
+  <h1>撞 散</h1>
+  <p>红色卡丁车冲进村子。把火柴人全部撞散架——<br>
+     有的躲在雪人后面，有的缩在箱子里；他们会盖房子、砌城堡，朝你扔石头。<br>
+     坑是打滑的，撞得越狠战损越高，战损越低评分越高。<br>
+     左摇杆给方向（只认车头前 180°）· 右拉杆：上油门／中空挡／下倒车</p>
   <button id="btnStart">开 始</button>
+</div>
+
+<div id="result">
+  <div class="card2">
+    <h2 id="rTitle">清场完成</h2>
+    <div class="grade" id="rGrade">S</div>
+    <div class="gl" id="rGl">毫发无伤</div>
+    <div class="rows">
+      <div><span>战损度</span>　<b id="rDmg">0%</b></div>
+      <div><span>用时</span>　<b id="rTime">0s</b></div>
+      <div><span>撞碎火柴人</span>　<b id="rKill">0</b></div>
+    </div>
+    <div class="bts">
+      <button id="rRetry">再来一次</button>
+      <button id="rNext">下一关</button>
+    </div>
+  </div>
 </div>
 
 <div id="portrait">
   <div class="ph"></div>
   <div>把手机横过来</div>
-  <div style="font-size:11px;color:#8d7c5c;max-width:260px;line-height:1.7">
-    开了「方向锁定」也没事,点下面按钮<br>它会自己全屏并转成横屏
-  </div>
-  <button id="btnStart2" style="margin-top:6px;background:#f2c14e;border:0;color:#20160c;border-radius:24px;padding:11px 28px;font-family:inherit;font-size:14px;letter-spacing:.16em">开始(自动横屏)</button>
+  <div style="font-size:11px;color:#8d7c5c;max-width:260px;line-height:1.7">开了「方向锁定」也没事，点下面按钮<br>它会自己全屏并转成横屏</div>
+  <button id="btnStart2">开始（自动横屏）</button>
   <div id="rotTip" style="font-size:11px;color:#c98a4a;max-width:250px;line-height:1.7"></div>
 </div>
 
 <script>
 /* ============================================================
-   刷坑 · 单文件小游戏
-   坐标系:世界平面 x 向右、y 向下(像素),视角是「后俯视」--
-   画的时候把 y 压扁到 TILT 倍,车再往上抬一点,就有俯视倾角感
+   撞散 · 单文件小游戏
+   世界平面 x 右 / y 下，视角是后俯视：画时把 y 压扁 TILT 倍
    ============================================================ */
-
 const cvs = document.getElementById('stage');
 const ctx = cvs.getContext('2d');
 let W = 0, H = 0, DPR = 1;
-const TILT = 0.62;            // 纵向压扁系数(越小越"平视")
+const TILT = 0.62;
 
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -124,246 +154,497 @@ window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize();
 
-/* ---------------- 关卡 ---------------- */
+/* ============================================================
+   关卡：三个场景，一个比一个忙
+   ============================================================ */
+const SCENES = {
+  snow: {
+    sky1:'#1b2733', sky2:'#3a4d61', g1:'#dfe8f1', g2:'#cbd8e4', g3:'#b6c6d6',
+    dot1:'rgba(140,160,182,.35)', dot2:'rgba(255,255,255,.75)',
+    trap:'#8fc7e8', trapEdge:'#e8f6ff', name:'雪地',
+  },
+  grass: {
+    sky1:'#1d2a16', sky2:'#4a6a35', g1:'#5c7a3e', g2:'#4f6b35', g3:'#40582c',
+    dot1:'rgba(40,60,25,.35)', dot2:'rgba(160,190,110,.35)',
+    trap:'#7b6a3a', trapEdge:'#c9b37a', name:'草地',
+  },
+  mud: {
+    sky1:'#241a12', sky2:'#3a2a1c', g1:'#6b4f30', g2:'#7d5c37', g3:'#5d4426',
+    dot1:'rgba(60,42,24,.35)', dot2:'rgba(150,116,70,.22)',
+    trap:'#4a2e17', trapEdge:'#8a5f30', name:'泥地',
+  },
+};
+
 const LEVELS = [
   {
-    name: '第 1 关 · 热身',
-    hint: '泥不深,油门给稳点就过去了',
-    start: { x: 140, y: 300 },
-    goal:  { x: 1500, y: 300, r: 62 },
-    pits: [
-      { x: 520, y: 300, rx: 130, ry: 95, d: 0.30 },
-      { x: 1020, y: 330, rx: 165, ry: 110, d: 0.42 },
+    name:'第 1 关 · 雪原村口',
+    hint:'八个火柴人，两个在盖房。慢慢练手，撞散为止',
+    scene:'snow',
+    bounds:{ x0:0, x1:1900, y0:0, y1:1300 },
+    start:{ x:260, y:650 },
+    sm:{ hitter:5, builder:2, hider:1 },
+    smSpeed:62, hitDamage:1.4,
+    buildTime:14, rockInterval:2.6, rockDamage:2.2, rockGrow:0.5, maxStage:1, rockScatter:80,
+    obstacles:[
+      { type:'crate', x:760, y:520 }, { type:'crate', x:820, y:560 },
+      { type:'stack', x:900, y:520 },
+      { type:'snowman', x:1120, y:700 },
+      { type:'snowman', x:1480, y:460 },
+      { type:'crate', x:1640, y:820 },
     ],
-    bounds: { x0: 0, x1: 1700, y0: 70, y1: 530 },
+    hiders:[ { kind:'behind', ref:3 }, { kind:'crate', ref:0 } ],
+    traps:[ { x:1020, y:900, rx:170, ry:120 }, { x:520, y:380, rx:140, ry:100 } ],
+    sites:[ { x:1380, y:980 }, { x:1040, y:300 } ],
   },
   {
-    name: '第 2 关 · 地狱',
-    hint: '连环深坑,能过,但要晃车--别把油门踩死',
-    start: { x: 140, y: 300 },
-    goal:  { x: 2500, y: 300, r: 62 },
-    pits: [
-      { x: 420,  y: 300, rx: 175, ry: 165, d: 0.82 },
-      { x: 780,  y: 205, rx: 150, ry: 130, d: 0.76 },
-      { x: 780,  y: 405, rx: 150, ry: 130, d: 0.76 },
-      { x: 1130, y: 300, rx: 195, ry: 175, d: 0.90 },
-      { x: 1500, y: 195, rx: 140, ry: 118, d: 0.80 },
-      { x: 1500, y: 415, rx: 140, ry: 118, d: 0.80 },
-      { x: 1830, y: 300, rx: 185, ry: 168, d: 0.86 },
-      { x: 2160, y: 235, rx: 132, ry: 112, d: 0.74 },
-      { x: 2160, y: 420, rx: 132, ry: 112, d: 0.74 },
+    name:'第 2 关 · 草场工地',
+    hint:'十四个，房子盖得快。箱子要撞两三下才开',
+    scene:'grass',
+    bounds:{ x0:0, x1:2200, y0:0, y1:1500 },
+    start:{ x:260, y:750 },
+    sm:{ hitter:8, builder:4, hider:2 },
+    smSpeed:76, hitDamage:1.8,
+    buildTime:9.5, rockInterval:1.9, rockDamage:2.8, rockGrow:0.6, maxStage:2, rockScatter:70,
+    obstacles:[
+      { type:'crate', x:640, y:600 }, { type:'stack', x:760, y:700 },
+      { type:'crate', x:900, y:560 }, { type:'stack', x:1040, y:840 },
+      { type:'snowman', x:1180, y:620 }, { type:'snowman', x:1620, y:980 },
+      { type:'crate', x:1420, y:460 }, { type:'stack', x:1780, y:620 },
+      { type:'crate', x:1900, y:1120 }, { type:'snowman', x:1180, y:1180 },
     ],
-    bounds: { x0: 0, x1: 2700, y0: 70, y1: 530 },
+    hiders:[ { kind:'behind', ref:4 }, { kind:'behind', ref:5 }, { kind:'crate', ref:3 }, { kind:'crate', ref:8 } ],
+    traps:[ { x:560, y:1000, rx:190, ry:130 }, { x:1300, y:840, rx:210, ry:150 },
+            { x:1560, y:520, rx:170, ry:120 }, { x:1980, y:860, rx:180, ry:130 } ],
+    sites:[ { x:1300, y:380 }, { x:1720, y:1240 }, { x:960, y:1240 } ],
   },
   {
-    name: '第 3 关 · 绝路',
-    hint: '这一关......没有出口。别骂我,是他让我这么设的',
-    start: { x: 140, y: 300 },
-    goal:  { x: 2400, y: 300, r: 62 },
-    pits: [
-      { x: 900,  y: 300, rx: 620, ry: 480, d: 1.00 },
-      { x: 1700, y: 300, rx: 520, ry: 420, d: 1.00 },
+    name:'第 3 关 · 泥地堡垒',
+    hint:'二十个，六秒起一座房。战损能低到十我都服你',
+    scene:'mud',
+    bounds:{ x0:0, x1:2500, y0:0, y1:1700 },
+    start:{ x:280, y:850 },
+    sm:{ hitter:12, builder:6, hider:2 },
+    smSpeed:86, hitDamage:2.2,
+    buildTime:6.5, rockInterval:1.4, rockDamage:3.4, rockGrow:0.7, maxStage:2, rockScatter:60,
+    obstacles:[
+      { type:'stack', x:700, y:600 }, { type:'stack', x:860, y:980 },
+      { type:'crate', x:1080, y:720 }, { type:'snowman', x:1200, y:1160 },
+      { type:'stack', x:1340, y:520 }, { type:'crate', x:1560, y:880 },
+      { type:'snowman', x:1720, y:520 }, { type:'stack', x:1880, y:1160 },
+      { type:'crate', x:2060, y:700 }, { type:'stack', x:2220, y:1040 },
     ],
-    bounds: { x0: 0, x1: 2700, y0: 40, y1: 560 },
+    hiders:[ { kind:'behind', ref:3 }, { kind:'behind', ref:6 }, { kind:'crate', ref:2 }, { kind:'crate', ref:8 } ],
+    traps:[ { x:620, y:1200, rx:220, ry:150 }, { x:1120, y:460, rx:210, ry:140 },
+            { x:1480, y:1180, rx:240, ry:170 }, { x:1820, y:780, rx:220, ry:150 },
+            { x:2180, y:520, rx:200, ry:140 } ],
+    sites:[ { x:1450, y:330 }, { x:1980, y:1420 }, { x:1160, y:1420 }, { x:2320, y:820 } ],
   },
 ];
 
-/* ---------------- 车 ---------------- */
-const car = {
-  x: 0, y: 0, a: 0,          // 位置 / 朝向(弧度)
-  vx: 0, vy: 0,              // 速度
-  slip: 0, stuck: 0, dirt: 0,
-  vf: 0,                     // 沿车头速度(缓存给渲染/马力用)
-  lastSign: 0, lastFlip: -9, // 晃车用:上一次油门方向 / 换向时刻
-};
-const C = { steer: 0, throttle: 0, brake: 0 };   // 控制量
-
-/* ---------------- 状态 ---------------- */
+/* ============================================================
+   状态
+   ============================================================ */
+const car = { x:0, y:0, a:0, vx:0, vy:0, vf:0, slip:0, dirt:0, dmg:0, hurtFlash:0 };
+const C = { steer:0, throttle:0, brake:0 };
 const S = {
-  lv: 0, running: false, won: false, impossibleShown: false,
-  cam: { x: 0, y: 0 },
-  particles: [], marks: [],
-  time: 0,
-  best: JSON.parse(localStorage.getItem('mud.best') || '{}'),
+  lv:0, running:false, won:false, time:0,
+  cam:{ x:0, y:0 },
+  sm:[], ob:[], traps:[], rocks:[], parts:[], marks:[], sites:[],
+  killed:0, total:0,
 };
 
-/* ---------------- 地形 ---------------- */
-function pitAt(x, y){
-  const lv = LEVELS[S.lv];
-  let d = 0;
-  for (const p of lv.pits){
-    const dx = (x - p.x) / p.rx, dy = (y - p.y) / p.ry;
-    const r2 = dx*dx + dy*dy;
-    if (r2 < 1){
-      const k = 1 - r2;                    // 中心最深
-      d = Math.max(d, p.d * Math.min(1, k * 1.6));
+const clamp = (v,a,b) => v < a ? a : (v > b ? b : v);
+const rnd = (a,b) => a + Math.random()*(b-a);
+
+/* ============================================================
+   建关卡
+   ============================================================ */
+const OB_STATS = {
+  crate:   { hp:3, r:26, h:44, heavy:0.55 },   // 木箱：两三下
+  stack:   { hp:5, r:30, h:58, heavy:0.45 },   // 摞起来的箱子：更硬
+  snowman: { hp:4, r:28, h:78, heavy:0.35 },   // 雪人：挡在火柴人前面
+  house:   { hp:6, r:56, h:74, heavy:0.20 },   // 火柴人盖的房子
+  castle:  { hp:9, r:78, h:104, heavy:0.15 },  // 城堡：盖得慢，硬
+};
+
+function loadLevel(i){
+  S.lv = (i + LEVELS.length) % LEVELS.length;
+  const L = LEVELS[S.lv];
+
+  car.x = L.start.x; car.y = L.start.y; car.a = 0;
+  car.vx = car.vy = car.vf = 0; car.slip = 0; car.dirt = 0; car.dmg = 0; car.hurtFlash = 0;
+  C.steer = 0; C.throttle = 0; C.brake = 0; leverV = 0;
+  joyKnob.style.transform = 'translate(0,0)';
+  levKnob.style.transform = 'translate(0,0)';
+  levKnob.textContent = '空';
+
+  S.running = false; S.won = false; S.time = 0;
+  S.cam.x = car.x; S.cam.y = car.y;
+  S.sm = []; S.ob = []; S.rocks = []; S.parts = []; S.marks = [];
+  S.killed = 0;
+
+  S.traps = L.traps.map(t => ({...t}));
+  S.ob = L.obstacles.map(o => {
+    const st = OB_STATS[o.type];
+    return { type:o.type, x:o.x, y:o.y, r:st.r, h:st.h, heavy:st.heavy,
+             hp:st.hp, maxHp:st.hp, cd:rnd(0.6, L.rockInterval), shake:0, born:0 };
+  });
+  S.sites = L.sites.map(s => ({ x:s.x, y:s.y, stage:0, t:0 }));
+
+  // 火柴人：hitter 追人 / builder 盖房 / hider 躲着
+  const roles = [];
+  for (let k = 0; k < L.sm.hitter; k++) roles.push('hitter');
+  for (let k = 0; k < L.sm.builder; k++) roles.push('builder');
+  for (let k = 0; k < L.sm.hider; k++) roles.push('hider');
+
+  roles.forEach((role, idx) => {
+    let x = 0, y = 0, hideBy = null;
+    if (role === 'hider'){
+      const h = L.hiders[idx % L.hiders.length];
+      const o = S.ob[h.ref];
+      hideBy = o;
+      x = o.x + rnd(-8, 8); y = o.y + rnd(-8, 8);
+    } else {
+      const s = S.sites[idx % S.sites.length];
+      x = s.x + rnd(-160, 160); y = s.y + rnd(-140, 140);
+      x = clamp(x, 200, L.bounds.x1 - 200); y = clamp(y, 160, L.bounds.y1 - 160);
     }
-  }
-  return d;
+    S.sm.push({ role, state: role === 'hider' ? 'hide' : (role === 'builder' ? 'build' : 'chase'),
+                x, y, a:Math.random()*6.28, spd:L.smSpeed*rnd(0.85,1.15),
+                site: idx % S.sites.length, hideBy, atkCd:rnd(0,0.8), dead:false, wob:Math.random()*6.28 });
+  });
+  S.total = S.sm.length;
+
+  document.getElementById('lvName').textContent = L.name;
+  document.getElementById('lvHint').textContent = L.hint;
+  document.getElementById('result').style.display = 'none';
 }
 
-/* ---------------- 物理 ---------------- */
-function step(dt){
-  const lv = LEVELS[S.lv];
+/* ============================================================
+   地形 / 陷阱
+   ============================================================ */
+function trapAt(x, y){
+  let k = 0;
+  for (const t of S.traps){
+    const dx = (x - t.x) / t.rx, dy = (y - t.y) / t.ry;
+    const r2 = dx*dx + dy*dy;
+    if (r2 < 1) k = Math.max(k, 1 - r2 * 0.9);
+  }
+  return clamp(k, 0, 1);
+}
 
-  // ---- 控制输入 ----
-  const th = C.throttle;                       // -1..1(+油门,-倒车)
-  const st = C.steer;
-
+/* ============================================================
+   车辆物理
+   ============================================================ */
+function stepCar(dt){
+  const L = LEVELS[S.lv];
+  const th = C.throttle, st = C.steer;
   const fx = Math.cos(car.a), fy = Math.sin(car.a);
   const rx = -fy, ry = fx;
-  let vf = car.vx * fx + car.vy * fy;           // 纵向速度
-  let vr = car.vx * rx + car.vy * ry;           // 横向速度
+  let vf = car.vx*fx + car.vy*fy;
+  let vr = car.vx*rx + car.vy*ry;
 
-  // ---- 泥有多深(坑本身 + 自己踩出来的陷)----
-  const depth = Math.min(1, pitAt(car.x, car.y) + car.stuck * 0.45);
-  const grip  = 1 - 0.72 * depth;               // 干燥 1 → 深泥 0.28
+  const tr = trapAt(car.x, car.y);          // 0 干地 → 1 坑心
+  const grip = 1 - 0.78*tr;
 
-  // ---- 驱动力:泥里轮子空转,力气大半天使不上 ----
-  const POWER = 700;
-  let acc = th * POWER * (1 - 0.55 * Math.pow(depth, 1.5));
-  // ---- 阻力：粘滞型，泥越深，速度掉得越快 ----
-  let kdrag = 1.2 + 14 * Math.pow(depth, 4);
-  if (depth > 0.95) kdrag += 200 * (depth - 0.95) / 0.05;   // 泥湖：彻底湍死，轮子悬空空转
-  acc -= vf * kdrag;
-  // 干地极速帽（430 左右），不影响泥里的手感
+  let acc = th * 700 * (1 - 0.45*tr);
+  acc -= vf * (1.2 + 3.4*tr);
   if (Math.abs(vf) > 430) acc -= Math.sign(vf) * (Math.abs(vf) - 430) * 3.2;
-  if (C.brake > 0.02 && Math.abs(vf) > 2) acc -= Math.sign(vf) * C.brake * 1100;
+  if (C.brake > 0.02 && Math.abs(vf) > 2) acc -= Math.sign(vf) * C.brake * 900;
+  vf += acc*dt;
 
-  vf += acc * dt;
-  if (Math.abs(vf) < 1.5 && Math.abs(th) < 0.05) vf = 0;
+  vr *= Math.max(0, 1 - Math.min(0.95, (grip*9 + 0.9) * dt));   // 坑里几乎不抓地 → 打滑
 
-  // ---- 侧向抓地(泥里滑得厉害)----
-  vr *= Math.max(0, 1 - Math.min(0.95, (grip * 9 + 1.0) * dt));
-
-  // ---- 转向:没速度打不动方向,泥里更迟钝 ----
-  const turn = st * Math.min(2.7, Math.abs(vf) / 95) * Math.sign(vf || 1) * (0.5 + 0.5 * grip);
+  const turn = st * Math.min(2.7, Math.abs(vf)/95) * Math.sign(vf || 1) * (0.5 + 0.5*grip);
   car.a += turn * dt;
 
-  // ---- 打滑:轮速 - 车速 ----
-  const wheel = th * 330;
-  const slipRaw = (Math.abs(wheel - vf) / 250) * (0.45 + 0.75 * depth);
-  car.slip += (Math.min(1.3, slipRaw) - car.slip) * Math.min(1, dt * 9);
+  const slipRaw = (Math.abs(th*330 - vf)/250) * (0.35 + 1.05*tr);
+  car.slip += (Math.min(1.3, slipRaw) - car.slip) * Math.min(1, dt*9);
+  if (tr > 0.05) car.dirt = Math.min(1, car.dirt + dt*0.3*tr);
 
-  // ---- 越踩越深:泥里越慢、空转越狠,往下陷得越快 ----
-  //      stall(0=在跑, 1=原地)-> 连续变化,没有断崖
-  const stall = Math.max(0, 1 - Math.abs(vf) / 70);
-  const digRate = Math.max(0, car.slip - 0.45) * stall * 0.35;
-  car.stuck = Math.min(0.95, car.stuck + digRate * dt);
-  if (Math.abs(vf) > 90)      car.stuck = Math.max(0, car.stuck - dt * 0.6);
-  else if (Math.abs(vf) > 25) car.stuck = Math.max(0, car.stuck - dt * 0.12);   // 慢慢蹭也能一点点化开
-
-  // ---- 晃车:油门/倒车来回切,能把踩实的泥「饶」松一点 ----
-  if (Math.abs(th) > 0.3){
-    const sgn = Math.sign(th);
-    if (car.lastSign !== 0 && sgn !== car.lastSign && S.time - car.lastFlip > 0.18){
-      car.stuck = Math.max(0, car.stuck - 0.16);
-      car.lastFlip = S.time;
-    }
-    car.lastSign = sgn;
-  }
-
-  if (depth > 0.05) car.dirt = Math.min(1, car.dirt + dt * 0.35 * depth);
-
-  // ---- 合成速度 ----
-  car.vx = fx * vf + rx * vr;
-  car.vy = fy * vf + ry * vr;
+  car.vx = fx*vf + rx*vr;
+  car.vy = fy*vf + ry*vr;
   car.vf = vf;
-
   car.x += car.vx * dt;
   car.y += car.vy * dt;
 
-  // ---- 边界 ----
-  const B = lv.bounds;
-  if (car.x < B.x0){ car.x = B.x0; car.vx *= -0.3; }
-  if (car.x > B.x1){ car.x = B.x1; car.vx *= -0.3; }
-  if (car.y < B.y0){ car.y = B.y0; car.vy *= -0.3; }
-  if (car.y > B.y1){ car.y = B.y1; car.vy *= -0.3; }
+  const B = L.bounds;
+  if (car.x < B.x0 + 30){ car.x = B.x0 + 30; car.vx *= -0.3; }
+  if (car.x > B.x1 - 30){ car.x = B.x1 - 30; car.vx *= -0.3; }
+  if (car.y < B.y0 + 30){ car.y = B.y0 + 30; car.vy *= -0.3; }
+  if (car.y > B.y1 - 30){ car.y = B.y1 - 30; car.vy *= -0.3; }
 
-  // ---- 泥浆飞溅 ----
-  if (car.slip > 0.35 && depth > 0.12 && Math.random() < 0.55){
-    const n = 1 + (Math.random() < 0.4 ? 1 : 0);
-    for (let i = 0; i < n; i++){
-      const sp = 40 + Math.random() * 130;
-      S.particles.push({
-        x: car.x - fx * 18 + (Math.random() - .5) * 24,
-        y: car.y - fy * 18 + (Math.random() - .5) * 18,
-        vx: -fx * sp + (Math.random() - .5) * 90,
-        vy: -fy * sp + (Math.random() - .5) * 90,
-        z: 4 + Math.random() * 6, vz: 30 + Math.random() * 70,
-        life: 0.5 + Math.random() * 0.5, t: 0, r: 2 + Math.random() * 3,
-      });
+  car.hurtFlash = Math.max(0, car.hurtFlash - dt * 2.2);
+}
+
+/* ============================================================
+   火柴人 / 建筑 / 石头
+   ============================================================ */
+function stepWorld(dt){
+  const L = LEVELS[S.lv];
+  const speed = Math.hypot(car.vx, car.vy);
+
+  /* ---- 建筑工地 ---- */
+  const MAXSTAGE = L.maxStage || 2;
+  for (const s of S.sites){
+    if (s.stage >= MAXSTAGE) continue;
+    // 有没有建造者在场？
+    const working = S.sm.some(m => !m.dead && m.role === 'builder' && m.site === S.sites.indexOf(s)
+                     && Math.hypot(m.x - s.x, m.y - s.y) < 70);
+    if (!working) continue;
+    s.t += dt;
+    const need = s.stage === 0 ? L.buildTime : L.buildTime * 1.8;
+    if (s.t >= need){
+      s.stage++; s.t = 0;
+      if (s.stage === 1){
+        const o = { type:'house', x:s.x, y:s.y, r:OB_STATS.house.r, h:OB_STATS.house.h, heavy:0.2,
+                    hp:OB_STATS.house.hp, maxHp:OB_STATS.house.hp, cd:1.2, shake:0, born:0 };
+        S.ob.push(o); sfx('build');
+      } else {
+        // 房子升级成城堡
+        const idx = S.ob.findIndex(o => o.type === 'house' && Math.hypot(o.x - s.x, o.y - s.y) < 20);
+        const o = { type:'castle', x:s.x, y:s.y, r:OB_STATS.castle.r, h:OB_STATS.castle.h, heavy:0.15,
+                    hp:OB_STATS.castle.hp, maxHp:OB_STATS.castle.hp, cd:0.8, shake:0, born:0 };
+        if (idx >= 0) S.ob[idx] = o; else S.ob.push(o);
+        sfx('build');
+      }
     }
   }
-  // 车辙
-  if (car.slip > 0.45 && depth > 0.2 && Math.random() < 0.5){
-    S.marks.push({ x: car.x, y: car.y, r: 12 + Math.random() * 8, a: 0.16 });
-    if (S.marks.length > 420) S.marks.shift();
+
+  /* ---- 火柴人 ---- */
+  for (const m of S.sm){
+    if (m.dead) continue;
+    m.wob += dt * 9;
+
+    if (m.state === 'hide'){
+      if (!m.hideBy || m.hideBy.hp <= 0){ m.state = 'chase'; m.hideBy = null; }
+      continue;
+    }
+
+    if (m.state === 'build'){
+      const s = S.sites[m.site];
+      if (!s || s.stage >= (L.maxStage || 2)){ m.state = 'chase'; }
+      else {
+        const dx = s.x - m.x, dy = s.y - m.y, d = Math.hypot(dx, dy) || 1;
+        if (d > 60){
+          m.x += dx/d * m.spd * dt; m.y += dy/d * m.spd * dt;
+          m.a = Math.atan2(dy, dx);
+        } else {
+          m.a = Math.atan2(car.y - m.y, car.x - m.x);
+        }
+        continue;
+      }
+    }
+
+    // 追车
+    {
+      const dx = car.x - m.x, dy = car.y - m.y, d = Math.hypot(dx, dy) || 1;
+      m.a = Math.atan2(dy, dx);
+      if (d > 52){
+        m.x += dx/d * m.spd * dt;
+        m.y += dy/d * m.spd * dt;
+      } else {
+        m.atkCd -= dt;
+        if (m.atkCd <= 0){
+          m.atkCd = rnd(0.9, 1.3);
+          car.dmg = Math.min(100, car.dmg + L.hitDamage);
+          car.hurtFlash = 1;
+          // 被敲一下：车被顶歪一点
+          car.vx -= dx/d * 26; car.vy -= dy/d * 26;
+          sfx('hit');
+          burst(m.x + dx/d*20, m.y + dy/d*20, 6, '#d9c9a0', 60);
+        }
+      }
+    }
   }
 
-  // 粒子推进
-  for (let i = S.particles.length - 1; i >= 0; i--){
-    const p = S.particles[i];
-    p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
-    p.vz -= 260 * dt; p.z += p.vz * dt;
-    if (p.z < 0 || p.t > p.life) S.particles.splice(i, 1);
+  /* ---- 会扔石头的房子 / 城堡 ---- */
+  for (const o of S.ob){
+    if (o.type !== 'house' && o.type !== 'castle') continue;
+    o.cd -= dt;
+    if (o.cd <= 0){
+      o.cd = L.rockInterval * (o.type === 'castle' ? 0.78 : 1) * rnd(0.85, 1.15);
+      const T = 1.15;
+      const sc = L.rockScatter || 70;
+      const tx = car.x + car.vx * T * 0.55 + rnd(-sc, sc), ty = car.y + car.vy * T * 0.55 + rnd(-sc, sc);
+      const g = 560;
+      S.rocks.push({
+        x:o.x, y:o.y, z:o.h * 0.8,
+        vx:(tx - o.x)/T, vy:(ty - o.y)/T, vz:(g*T)/2,
+        r:7 + L.rockGrow * 3, t:0, tilt:rnd(0,6.28), spin:rnd(-6,6),
+      });
+      sfx('throw');
+    }
   }
 
-  // ---- 过关 ----
-  const g = lv.goal;
-  const gd = Math.hypot(car.x - g.x, car.y - g.y);
-  if (!S.won && gd < g.r){ S.won = true; celebrate(); }
+  /* ---- 石头飞行 ---- */
+  for (let i = S.rocks.length - 1; i >= 0; i--){
+    const k = S.rocks[i];
+    k.t += dt;
+    k.x += k.vx * dt; k.y += k.vy * dt;
+    k.vz -= 560 * dt; k.z += k.vz * dt;
+    k.tilt += k.spin * dt;
+    if (k.z <= 0){
+      const d = Math.hypot(k.x - car.x, k.y - car.y);
+      if (d < 46){                       // 砸到车
+        car.dmg = Math.min(100, car.dmg + L.rockDamage);
+        car.hurtFlash = 1;
+        car.vx += k.vx * 0.14; car.vy += k.vy * 0.14;
+        sfx('rockhit'); burst(k.x, k.y, 10, '#8d8d8d', 90);
+      } else {
+        burst(k.x, k.y, 7, '#9a9a9a', 60); sfx('throw');
+      }
+      S.rocks.splice(i, 1);
+    } else if (k.t > 6) S.rocks.splice(i, 1);
+  }
 
-  // ---- 镜头 ----
-  S.cam.x += (car.x + car.vx * 0.25 - S.cam.x) * Math.min(1, dt * 4);
-  S.cam.y += (car.y + car.vy * 0.25 - S.cam.y) * Math.min(1, dt * 3);
-  S.cam.x = Math.max(W / 2, Math.min(lv.bounds.x1 - W / 2, S.cam.x));
-  S.cam.y = Math.max(120, Math.min(lv.bounds.y1 - 40, S.cam.y));
+  /* ---- 车撞障碍物 ---- */
+  for (let i = S.ob.length - 1; i >= 0; i--){
+    const o = S.ob[i];
+    o.shake = Math.max(0, o.shake - dt * 4);
+    o.born = Math.min(1, o.born + dt * 2.2);
+    const dx = car.x - o.x, dy = car.y - o.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const minD = o.r + 24;
+    if (d < minD){
+      // 推开
+      const nx = dx/d, ny = dy/d;
+      car.x = o.x + nx * minD; car.y = o.y + ny * minD;
+      const vn = car.vx*nx + car.vy*ny;          // 沿法线的速度
+      const hitV = Math.abs(vn);
+      if (hitV > 40){
+        const dmgHits = 1 + (hitV > 330 ? 1 : 0);
+        o.hp -= dmgHits;
+        o.shake = 1;
+        sfx(o.hp <= 0 ? 'crash' : 'thud');
+        burst(o.x + nx*o.r*0.6, o.y + ny*o.r*0.6, o.hp <= 0 ? 16 : 7,
+              o.type === 'snowman' ? '#eef5fb' : (o.type === 'crate' || o.type === 'stack' ? '#a9763c' : '#8d7a63'),
+              90 + hitV * 0.3);
+        if (o.hp <= 0){
+          // 碎掉：把躲在里面的火柴人放出来
+          S.ob.splice(i, 1);
+          for (const m of S.sm){
+            if (!m.dead && m.hideBy === o){ m.hideBy = null; m.state = 'chase'; }
+          }
+          continue;
+        }
+      }
+      // 反弹 + 减速
+      car.vx -= nx * vn * (1 + o.heavy); car.vy -= ny * vn * (1 + o.heavy);
+      car.vx *= 0.86; car.vy *= 0.86;
+    }
+  }
+
+  /* ---- 车撞火柴人 ---- */
+  for (const m of S.sm){
+    if (m.dead) continue;
+    const dx = m.x - car.x, dy = m.y - car.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if (d < 34){
+      if (speed > 80){
+        m.dead = true; S.killed++;
+        car.vx *= 0.94; car.vy *= 0.94;
+        sfx('crash');
+        // 散架：头、身、两条腿、棍子
+        const base = Math.atan2(dy, dx);
+        for (let k = 0; k < 7; k++){
+          const a2 = base + rnd(-0.9, 0.9);
+          S.parts.push({
+            x:m.x, y:m.y, vx:Math.cos(a2)*rnd(80,260), vy:Math.sin(a2)*rnd(80,260),
+            z:rnd(10,30), vz:rnd(90,220), life:rnd(0.6,1.1), t:0,
+            type:(k === 0 ? 'head' : (k === 6 ? 'stick' : 'limb')), ang:rnd(0,6.28), spin:rnd(-12,12),
+          });
+        }
+        if (S.sm.every(x => x.dead)) winLevel();
+      } else {
+        // 推着走
+        m.x = car.x + dx/d * 34; m.y = car.y + dy/d * 34;
+      }
+    }
+  }
+
+  /* ---- 粒子 ---- */
+  for (let i = S.parts.length - 1; i >= 0; i--){
+    const p = S.parts[i];
+    p.t += dt; p.x += p.vx*dt; p.y += p.vy*dt;
+    p.vz -= 520*dt; p.z += p.vz*dt;
+    p.ang += p.spin*dt;
+    if (p.z < 0){ p.z = 0; p.vz *= -0.35; p.vx *= 0.6; p.vy *= 0.6; p.spin *= 0.5; }
+    if (p.t > p.life) S.parts.splice(i, 1);
+  }
+  if (car.slip > 0.5 && Math.random() < 0.4){
+    S.marks.push({ x:car.x, y:car.y, r:8 + Math.random()*6, a:0.16 });
+    if (S.marks.length > 300) S.marks.shift();
+  }
+
+  /* ---- 镜头 ---- */
+  S.cam.x += (car.x + car.vx*0.22 - S.cam.x) * Math.min(1, dt*4);
+  S.cam.y += (car.y + car.vy*0.22 - S.cam.y) * Math.min(1, dt*3);
+  S.cam.x = clamp(S.cam.x, W/2, L.bounds.x1 - W/2);
+  S.cam.y = clamp(S.cam.y, H*0.15 + 60, L.bounds.y1 - 60);
 
   S.time += dt;
 }
 
-/* ---------------- 投影(俯视倾角) ---------------- */
-function proj(x, y){
-  return [ W / 2 + (x - S.cam.x), H * 0.52 + (y - S.cam.y) * TILT ];
+function burst(x, y, n, color, spd){
+  for (let i = 0; i < n; i++){
+    const a = Math.random()*6.2832;
+    S.parts.push({
+      x, y, vx:Math.cos(a)*rnd(30,spd), vy:Math.sin(a)*rnd(30,spd),
+      z:rnd(2,12), vz:rnd(40,140), life:rnd(0.3,0.8), t:0,
+      type:'bit', color, r:rnd(2,5), ang:rnd(0,6.28), spin:rnd(-8,8),
+    });
+  }
 }
 
-/* ---------------- 画 ---------------- */
+/* ============================================================
+   投影 / 绘制
+   ============================================================ */
+function proj(x, y){
+  return [ W/2 + (x - S.cam.x), H*0.52 + (y - S.cam.y)*TILT ];
+}
 function hash(i, j){
-  let n = (i * 374761393 + j * 668265263) ^ 0x5bf03635;
+  let n = (i*374761393 + j*668265263) ^ 0x5bf03635;
   n = (n ^ (n >> 13)) * 1274126177;
   return ((n ^ (n >> 16)) >>> 0) / 4294967295;
 }
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x+w, y, x+w, y+h, r);
+  c.arcTo(x+w, y+h, x, y+h, r);
+  c.arcTo(x, y+h, x, y, r);
+  c.arcTo(x, y, x+w, y, r);
+  c.closePath();
+}
 
 function render(){
-  const lv = LEVELS[S.lv];
+  const L = LEVELS[S.lv];
+  const sc = SCENES[L.scene];
 
-  // 天空/远景带(屏幕上部,制造地平线感)
-  const sky = ctx.createLinearGradient(0, 0, 0, H * 0.5);
-  sky.addColorStop(0, '#241a12');
-  sky.addColorStop(1, '#3a2a1c');
-  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.5);
+  // 天/远景
+  const sky = ctx.createLinearGradient(0, 0, 0, H*0.52);
+  sky.addColorStop(0, sc.sky1); sky.addColorStop(1, sc.sky2);
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H*0.52);
 
-  // 地面
-  const gg = ctx.createLinearGradient(0, H * 0.4, 0, H);
-  gg.addColorStop(0, '#6b4f30');
-  gg.addColorStop(0.4, '#7d5c37');
-  gg.addColorStop(1, '#5d4426');
-  ctx.fillStyle = gg; ctx.fillRect(0, H * 0.5 - 2, W, H * 0.5 + 2);
+  // 地
+  const gg = ctx.createLinearGradient(0, H*0.4, 0, H);
+  gg.addColorStop(0, sc.g1); gg.addColorStop(0.45, sc.g2); gg.addColorStop(1, sc.g3);
+  ctx.fillStyle = gg; ctx.fillRect(0, H*0.5 - 2, W, H*0.5 + 2);
 
-  // 地面碎点(随镜头滚动)
+  // 地面纹理点
   const cell = 90;
-  const x0 = Math.floor((S.cam.x - W) / cell), x1 = Math.ceil((S.cam.x + W) / cell);
-  const y0 = Math.floor((S.cam.y - H) / cell), y1 = Math.ceil((S.cam.y + H) / cell);
+  const x0 = Math.floor((S.cam.x - W)/cell), x1 = Math.ceil((S.cam.x + W)/cell);
+  const y0 = Math.floor((S.cam.y - H)/cell), y1 = Math.ceil((S.cam.y + H)/cell);
   for (let i = x0; i <= x1; i++){
     for (let j = y0; j <= y1; j++){
       const h1 = hash(i, j), h2 = hash(i + 91, j + 17);
-      const wx = i * cell + h1 * cell, wy = j * cell + h2 * cell;
+      const wx = i*cell + h1*cell, wy = j*cell + h2*cell;
       const [sx, sy] = proj(wx, wy);
-      if (sy < H * 0.5 - 6) continue;
-      ctx.fillStyle = h1 > 0.5 ? 'rgba(60,42,24,.35)' : 'rgba(150,116,70,.22)';
+      if (sy < H*0.5 - 4) continue;
+      ctx.fillStyle = h1 > 0.5 ? sc.dot1 : sc.dot2;
       ctx.beginPath();
-      ctx.ellipse(sx, sy, 3 + h2 * 6, (3 + h2 * 6) * TILT, 0, 0, 6.2832);
+      ctx.ellipse(sx, sy, 3 + h2*6, (3 + h2*6)*TILT, 0, 0, 6.2832);
       ctx.fill();
     }
   }
@@ -371,111 +652,283 @@ function render(){
   // 车辙
   for (const m of S.marks){
     const [sx, sy] = proj(m.x, m.y);
-    ctx.fillStyle = 'rgba(38,24,12,.5)';
-    ctx.beginPath(); ctx.ellipse(sx, sy, m.r, m.r * TILT, 0, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(40,28,16,.28)';
+    ctx.beginPath(); ctx.ellipse(sx, sy, m.r, m.r*TILT, 0, 0, 6.2832); ctx.fill();
   }
 
-  // 泥坑
-  for (const p of lv.pits){
-    const [sx, sy] = proj(p.x, p.y);
-    const rx = p.rx, ry = p.ry * TILT;
-    const gr = ctx.createRadialGradient(sx, sy, rx * 0.1, sx, sy, rx);
-    gr.addColorStop(0, p.d > 0.9 ? '#2a1a0d' : '#3a2413');
-    gr.addColorStop(0.62, '#4a2e17');
-    gr.addColorStop(0.9, 'rgba(90,60,32,.85)');
-    gr.addColorStop(1, 'rgba(120,86,46,0)');
-    ctx.save(); ctx.translate(sx, sy); ctx.scale(1, ry / rx);
-    ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832);
-    ctx.fillStyle = gr; ctx.fill();
-    // 泥浆纹
-    ctx.globalAlpha = 0.35; ctx.strokeStyle = '#1d1208'; ctx.lineWidth = 2;
-    for (let k = 1; k <= 3; k++){
-      ctx.beginPath(); ctx.arc(0, 0, rx * (0.3 + k * 0.18), 0, 6.2832); ctx.stroke();
+  // 陷阱（故意做得很显眼：亮圈 + 湿光）
+  for (const t of S.traps){
+    const [sx, sy] = proj(t.x, t.y);
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(1, t.ry/t.rx);
+    const g = ctx.createRadialGradient(0, 0, t.rx*0.2, 0, 0, t.rx);
+    g.addColorStop(0, sc.trapEdge); g.addColorStop(0.55, sc.trap); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(0, 0, t.rx, 0, 6.2832);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.6;
+    for (let k = 1; k <= 2; k++){
+      ctx.beginPath(); ctx.arc(0, 0, t.rx*(0.35 + k*0.22), 0.4, 2.2); ctx.stroke();
     }
     ctx.restore();
+    // 头顶小字，怕你看不见
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '11px serif'; ctx.textAlign = 'center';
+    ctx.fillText('滑', sx, sy - t.ry*TILT - 6);
   }
 
-  // 终点
-  {
-    const g = lv.goal;
-    const [gx, gy] = proj(g.x, g.y);
-    ctx.save();
-    ctx.globalAlpha = 0.9;
-    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.ellipse(gx, gy, g.r, g.r * TILT, 0, 0, 6.2832); ctx.stroke();
-    ctx.fillStyle = 'rgba(242,193,78,.14)'; ctx.fill();
-    ctx.fillStyle = '#f2c14e'; ctx.font = '20px serif'; ctx.textAlign = 'center';
-    ctx.fillText('B', gx, gy + 6);
-    // 旗杆
-    ctx.strokeStyle = '#d8c9a0'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 54); ctx.stroke();
-    ctx.fillStyle = '#d64545';
-    ctx.beginPath(); ctx.moveTo(gx, gy - 54); ctx.lineTo(gx + 34, gy - 44); ctx.lineTo(gx, gy - 34); ctx.fill();
+  // 地上的东西按 y 排序（远先画）
+  const items = [];
+  for (const o of S.ob) items.push({ y:o.y, kind:'ob', o });
+  for (const m of S.sm) if (!m.dead) items.push({ y:m.y, kind:'sm', m });
+  items.sort((a, b) => a.y - b.y);
+  for (const it of items){
+    if (it.kind === 'ob') drawObstacle(it.o);
+    else drawStickman(it.m);
+  }
+
+  // 石头（空中）
+  for (const k of S.rocks){
+    const [sx, sy] = proj(k.x, k.y);
+    ctx.fillStyle = 'rgba(0,0,0,.22)';
+    ctx.beginPath(); ctx.ellipse(sx, sy, k.r*1.2, k.r*1.2*TILT, 0, 0, 6.2832); ctx.fill();
+    ctx.save(); ctx.translate(sx, sy - k.z); ctx.rotate(k.tilt);
+    ctx.fillStyle = '#8d8d8d'; ctx.strokeStyle = '#5c5c5c'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let p = 0; p < 6; p++){
+      const a = p/6*6.2832, rr = k.r*(0.85 + hash(p, 3)*0.3);
+      const px = Math.cos(a)*rr, py = Math.sin(a)*rr;
+      p ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.fill(); ctx.stroke();
     ctx.restore();
   }
 
-  // 粒子(在车下面画,看起来像从轮子底下溅出来)
-  for (const p of S.particles){
+  // 碎片 / 残肢
+  for (const p of S.parts){
     const [sx, sy] = proj(p.x, p.y);
-    const alpha = Math.max(0, 1 - p.t / p.life);
-    ctx.fillStyle = `rgba(86,56,28,${alpha * 0.85})`;
-    ctx.beginPath(); ctx.ellipse(sx, sy - p.z, p.r, p.r * 0.8, 0, 0, 6.2832); ctx.fill();
+    const alpha = Math.max(0, 1 - p.t/p.life);
+    if (p.type === 'head'){
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#1c1c1c';
+      ctx.beginPath(); ctx.arc(sx, sy - p.z, 6, 0, 6.2832); ctx.fill();
+    } else if (p.type === 'limb'){
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      const dx = Math.cos(p.ang)*9, dy = Math.sin(p.ang)*9;
+      ctx.beginPath(); ctx.moveTo(sx - dx, sy - p.z - dy); ctx.lineTo(sx + dx, sy - p.z + dy); ctx.stroke();
+    } else if (p.type === 'stick'){
+      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = '#7a5a33'; ctx.lineWidth = 2.5;
+      const dx = Math.cos(p.ang)*12, dy = Math.sin(p.ang)*12;
+      ctx.beginPath(); ctx.moveTo(sx - dx, sy - p.z - dy); ctx.lineTo(sx + dx, sy - p.z + dy); ctx.stroke();
+    } else {
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = p.color || '#a9763c';
+      ctx.beginPath(); ctx.arc(sx, sy - p.z, p.r || 3, 0, 6.2832); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   // 车
   drawCar();
 
-  // 屏幕上的泥浆点(少量脏镜头感)
-  if (car.slip > 0.5){
-    ctx.fillStyle = 'rgba(70,44,20,.10)';
-    for (let i = 0; i < 6; i++){
-      const a = hash(Math.floor(S.time * 6), i);
-      ctx.beginPath();
-      ctx.ellipse(a * W, (hash(i, Math.floor(S.time * 5)) * H), 30 + a * 40, 20 + a * 20, a * 3, 0, 6.2832);
-      ctx.fill();
-    }
+
+  // 屏幕边缘的指示箭头：还有几个火柴人没撞，别找瞎了
+  for (const m of S.sm){
+    if (m.dead) continue;
+    const [mx, my] = proj(m.x, m.y);
+    const pad = 34;
+    if (mx > pad && mx < W - pad && my > pad && my < H - pad) continue;   // 在屏内就不用指
+    const cx = W/2, cy = H/2;
+    let dx = mx - cx, dy = (my - cy);
+    const len = Math.hypot(dx, dy) || 1;
+    const kx = (W/2 - pad) / Math.max(1e-3, Math.abs(dx) / len);
+    const ky = (H/2 - pad) / Math.max(1e-3, Math.abs(dy) / len);
+    const k = Math.min(kx, ky) * 0.92;
+    const px = cx + dx/len * k, py = cy + dy/len * k;
+    const ang = Math.atan2(dy, dx);
+    ctx.save();
+    ctx.translate(px, py); ctx.rotate(ang);
+    ctx.globalAlpha = m.state === 'hide' ? 0.45 : 0.85;
+    ctx.fillStyle = m.state === 'hide' ? '#9fb6c8' : '#f2c14e';
+    ctx.beginPath();
+    ctx.moveTo(9, 0); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // 被砸中的红闪
+  if (car.hurtFlash > 0){
+    ctx.fillStyle = `rgba(200,40,30,${0.22*car.hurtFlash})`;
+    ctx.fillRect(0, 0, W, H);
   }
 }
 
-function roundRect(c, x, y, w, h, r){
-  c.beginPath();
-  c.moveTo(x + r, y);
-  c.arcTo(x + w, y, x + w, y + h, r);
-  c.arcTo(x + w, y + h, x, y + h, r);
-  c.arcTo(x, y + h, x, y, r);
-  c.arcTo(x, y, x + w, y, r);
-  c.closePath();
+function drawStickman(m){
+  const [sx, sy] = proj(m.x, m.y);
+  const wob = Math.sin(m.wob) * 2.2;                 // 走路摆动
+  const hidden = m.state === 'hide';
+
+  ctx.save();
+  // 影子
+  ctx.fillStyle = 'rgba(0,0,0,.28)';
+  ctx.beginPath(); ctx.ellipse(sx, sy, 12, 12*TILT, 0, 0, 6.2832); ctx.fill();
+
+  if (hidden){ ctx.globalAlpha = 0.55; }
+
+  const top = sy - 34;                                // 头顶
+  ctx.strokeStyle = '#17171a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  // 腿
+  ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx - 6 + wob, sy); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx + 6 - wob, sy); ctx.stroke();
+  // 身
+  ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx, sy - 28); ctx.stroke();
+  // 手 + 棍子
+  const armUp = m.state === 'chase' ? Math.sin(m.wob*1.3) * 5 : 0;
+  ctx.beginPath(); ctx.moveTo(sx, sy - 25); ctx.lineTo(sx + 9, sy - 30 + armUp); ctx.stroke();
+  ctx.strokeStyle = '#8a6534'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.moveTo(sx + 7, sy - 32 + armUp); ctx.lineTo(sx + 20, sy - 22 + armUp); ctx.stroke();
+  // 头
+  ctx.fillStyle = '#17171a';
+  ctx.beginPath(); ctx.arc(sx, sy - 33, 6, 0, 6.2832); ctx.fill();
+  ctx.restore();
 }
 
-function drawCar(){
-  const [sx, sy] = proj(car.x, car.y);
-  const sink = car.stuck * 8;
-  const lift = 16 - sink;
+function drawObstacle(o){
+  const [sx, sy] = proj(o.x, o.y);
+  const sh = o.shake * Math.sin(S.time * 40) * 3;
+  const s = 0.4 + 0.6 * o.born;                      // 盖房时从地里长出来
+  const r = o.r * s, h = o.h * s;
+  const hpK = o.hp / o.maxHp;
 
   // 影子
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.beginPath(); ctx.ellipse(sx + sh, sy, r, r*TILT, 0, 0, 6.2832); ctx.fill();
+
+  if (o.type === 'crate' || o.type === 'stack'){
+    const crateH = o.type === 'stack' ? 26 : 21;
+    const topH = o.type === 'stack' ? 3 : 1;
+    for (let k = 0; k < topH; k++){
+      const yy = sy - h + k * (crateH + 2);
+      // 正面
+      ctx.fillStyle = k === 0 ? '#b5803f' : '#a06f34';
+      ctx.fillRect(sx - r + sh, yy, r*2, crateH);
+      ctx.strokeStyle = '#6b451f'; ctx.lineWidth = 2;
+      ctx.strokeRect(sx - r + sh, yy, r*2, crateH);
+      // 交叉板条
+      ctx.beginPath();
+      ctx.moveTo(sx - r + sh + 3, yy + 3); ctx.lineTo(sx + r + sh - 3, yy + crateH - 3);
+      ctx.moveTo(sx + r + sh - 3, yy + 3); ctx.lineTo(sx - r + sh + 3, yy + crateH - 3);
+      ctx.stroke();
+      // 顶面
+      ctx.fillStyle = '#c8944f';
+      ctx.beginPath();
+      ctx.moveTo(sx - r + sh, yy); ctx.lineTo(sx - r + 9 + sh, yy - 9);
+      ctx.lineTo(sx + r + 9 + sh, yy - 9); ctx.lineTo(sx + r + sh, yy);
+      ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#6b451f'; ctx.stroke();
+    }
+    // 裂了没
+    if (hpK < 0.75){ crack(sx + sh, sy - h*0.5, r, 1); }
+    if (hpK <= 0.4){ crack(sx + sh + 8, sy - h*0.7, r*0.7, 2); }
+  }
+
+  if (o.type === 'snowman'){
+    const b = r * 0.95, mid = r * 0.72, hd = r * 0.5;
+    ctx.fillStyle = '#f4f9ff'; ctx.strokeStyle = '#c3d4e3'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(sx + sh, sy - b*0.5, b, b*0.88, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
+    if (hpK > 0.35){
+      ctx.beginPath(); ctx.ellipse(sx + sh, sy - b*1.25, mid, mid*0.9, 0, 0, 6.2832); ctx.fill(); ctx.stroke();
+    }
+    if (hpK > 0.65){
+      ctx.beginPath(); ctx.arc(sx + sh, sy - b*1.95, hd, 0, 6.2832); ctx.fill(); ctx.stroke();
+      // 眼睛 + 胡萝卜鼻
+      ctx.fillStyle = '#222';
+      ctx.beginPath(); ctx.arc(sx + sh - 4, sy - b*2.05, 1.6, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx + sh + 4, sy - b*2.05, 1.6, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = '#e07a2a';
+      ctx.beginPath();
+      ctx.moveTo(sx + sh + (o.x > car.x ? 5 : -5), sy - b*1.95);
+      ctx.lineTo(sx + sh + (o.x > car.x ? 15 : -15), sy - b*1.9);
+      ctx.lineTo(sx + sh + (o.x > car.x ? 5 : -5), sy - b*1.85);
+      ctx.fill();
+      // 帽子
+      ctx.fillStyle = '#2b2b33';
+      ctx.fillRect(sx + sh - hd*0.9, sy - b*2.4, hd*1.8, 4);
+      ctx.fillRect(sx + sh - hd*0.55, sy - b*2.75, hd*1.1, hd*0.9);
+    }
+  }
+
+  if (o.type === 'house' || o.type === 'castle'){
+    const isCastle = o.type === 'castle';
+    const bodyH = isCastle ? h*0.66 : h*0.62;
+    // 墙
+    ctx.fillStyle = isCastle ? '#8d8577' : '#b9a98d';
+    ctx.fillRect(sx - r + sh, sy - bodyH, r*2, bodyH);
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2;
+    ctx.strokeRect(sx - r + sh, sy - bodyH, r*2, bodyH);
+    // 屋顶
+    ctx.fillStyle = isCastle ? '#6d6558' : '#8a5a3a';
+    ctx.beginPath();
+    ctx.moveTo(sx - r - 6 + sh, sy - bodyH);
+    ctx.lineTo(sx + sh, sy - h - (isCastle ? 0 : 0));
+    ctx.lineTo(sx + r + 6 + sh, sy - bodyH);
+    ctx.closePath(); ctx.fill();
+    // 城堡：垛口 + 两座塔
+    if (isCastle){
+      ctx.fillStyle = '#8d8577';
+      for (let k = 0; k < 5; k++){
+        ctx.fillRect(sx - r + sh + k*(r*2/5), sy - bodyH - 8, r*2/5 - 5, 8);
+      }
+      ctx.fillRect(sx - r - 4 + sh, sy - bodyH - 30, 16, 30);
+      ctx.fillRect(sx + r - 12 + sh, sy - bodyH - 30, 16, 30);
+      ctx.fillStyle = '#6d6558';
+      ctx.beginPath();
+      ctx.moveTo(sx - r - 6 + sh, sy - bodyH - 30);
+      ctx.lineTo(sx - r + 4 + sh, sy - bodyH - 46);
+      ctx.lineTo(sx + r - 4 + sh, sy - bodyH - 46);
+      ctx.lineTo(sx + r + 6 + sh, sy - bodyH - 30);
+      ctx.closePath(); ctx.fill();
+    }
+    // 门 / 窗
+    ctx.fillStyle = 'rgba(30,20,12,.75)';
+    ctx.fillRect(sx - 8 + sh, sy - bodyH*0.55, 16, bodyH*0.55);
+    if (!isCastle) ctx.fillRect(sx + r*0.45 + sh, sy - bodyH*0.75, 10, 10);
+    // 受损裂纹
+    if (hpK < 0.8) crack(sx + sh, sy - bodyH*0.5, r*0.7, 1);
+    if (hpK < 0.5) crack(sx - r*0.4 + sh, sy - bodyH*0.7, r*0.5, 2);
+    if (hpK < 0.28) crack(sx + r*0.3 + sh, sy - bodyH*0.35, r*0.4, 3);
+  }
+}
+function crack(x, y, r, n){
+  ctx.strokeStyle = 'rgba(20,14,8,.6)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let k = 0; k < n; k++){
+    const a = k*1.7 + r*0.01;
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a)*r, y + Math.sin(a)*r*0.8);
+  }
+  ctx.stroke();
+}
+
+/* ---------------- 卡丁车 ---------------- */
+function drawCar(){
+  const [sx, sy] = proj(car.x, car.y);
+  const lift = 16;
+
   ctx.save();
-  ctx.translate(sx, sy);
-  ctx.scale(1, TILT);
-  ctx.rotate(car.a);
+  ctx.translate(sx, sy); ctx.scale(1, TILT); ctx.rotate(car.a);
   ctx.fillStyle = 'rgba(0,0,0,.45)';
   roundRect(ctx, -38, -23, 82, 46, 14); ctx.fill();
   ctx.restore();
 
-  // 一层车身:传不同颜色 → 暗色垫底做侧壁,亮色画顶面
   const layer = (dy, cMain, cDark, cWheel, cSeat) => {
     ctx.save();
-    ctx.translate(sx, sy - dy);
-    ctx.scale(1, TILT);
-    ctx.rotate(car.a);
-
-    // 轮胎(外露,后轮更宽)
+    ctx.translate(sx, sy - dy); ctx.scale(1, TILT); ctx.rotate(car.a);
     ctx.fillStyle = cWheel;
     roundRect(ctx, 16, -26, 20, 12, 5); ctx.fill();
     roundRect(ctx, 16, 14, 20, 12, 5); ctx.fill();
     roundRect(ctx, -27, -30, 28, 15, 6); ctx.fill();
     roundRect(ctx, -27, 15, 28, 15, 6); ctx.fill();
 
-    // 车头鼻锥
     ctx.beginPath();
     ctx.moveTo(14, -15); ctx.lineTo(34, -11);
     ctx.quadraticCurveTo(46, -5, 46, 0);
@@ -483,64 +936,56 @@ function drawCar(){
     ctx.lineTo(14, 15); ctx.closePath();
     ctx.fillStyle = cMain; ctx.fill();
 
-    // 主梁
     ctx.fillStyle = cDark;
     roundRect(ctx, -30, -17, 48, 34, 9); ctx.fill();
-    // 侧条
     ctx.fillStyle = cMain;
     roundRect(ctx, -28, -17, 44, 6, 3); ctx.fill();
     roundRect(ctx, -28, 11, 44, 6, 3); ctx.fill();
 
-    // 座舱
     ctx.fillStyle = cSeat;
     roundRect(ctx, -15, -13, 31, 26, 8); ctx.fill();
 
-    // 车手头盔 + 面罩
     ctx.fillStyle = '#f2ecdb';
     ctx.beginPath(); ctx.arc(3, 0, 9, 0, 6.2832); ctx.fill();
     ctx.fillStyle = '#1d2128';
     roundRect(ctx, 6, -7, 6, 14, 3); ctx.fill();
 
-    // 方向盘
     ctx.strokeStyle = '#2b2b2b'; ctx.lineWidth = 2.6;
     ctx.beginPath(); ctx.arc(16, 0, 5.5, 0, 6.2832); ctx.stroke();
 
-    // 尾翼
     ctx.fillStyle = cDark;
     roundRect(ctx, -40, -21, 9, 42, 3); ctx.fill();
     ctx.restore();
   };
+  layer(lift - 5, '#a01414', '#5d0c0c', '#0a0a0a', '#14161a');
+  layer(lift,     '#e4322f', '#ab1818', '#1b1b1b', '#22252b');
 
-  layer(lift - 5, '#a01414', '#5d0c0c', '#0a0a0a', '#14161a');   // 侧壁(暗)
-  layer(lift,     '#e4322f', '#ab1818', '#1b1b1b', '#22252b');   // 顶面(亮)
-
-  // 泥巴糊在车上
-  if (car.dirt > 0.02){
+  // 战损：越打越破，车身上多几道白痕
+  if (car.dmg > 5){
     ctx.save();
-    ctx.translate(sx, sy - lift);
-    ctx.scale(1, TILT);
-    ctx.rotate(car.a);
-    ctx.globalAlpha = Math.min(0.8, car.dirt * 0.8);
-    ctx.fillStyle = '#5a3a1c';
-    for (let i = 0; i < 8; i++){
-      const bx = -30 + hash(i, 7) * 66, by = -18 + hash(7, i) * 36;
+    ctx.translate(sx, sy - lift); ctx.scale(1, TILT); ctx.rotate(car.a);
+    ctx.globalAlpha = Math.min(0.75, car.dmg/100 + 0.15);
+    ctx.strokeStyle = 'rgba(240,235,220,.75)'; ctx.lineWidth = 2;
+    const n = Math.min(7, Math.ceil(car.dmg/14));
+    for (let k = 0; k < n; k++){
+      const bx = -26 + hash(k, 5)*56, by = -14 + hash(5, k)*28;
       ctx.beginPath();
-      ctx.ellipse(bx, by, 5 + hash(i, 3) * 8, 4 + hash(3, i) * 6, hash(i, i) * 3, 0, 6.2832);
-      ctx.fill();
+      ctx.moveTo(bx, by); ctx.lineTo(bx + 8 + hash(k,9)*8, by + (hash(k,2)-0.5)*12);
+      ctx.stroke();
     }
     ctx.restore();
   }
 
-  // 干地起步的扬尘
-  if (car.slip > 0.4 && pitAt(car.x, car.y) < 0.1){
+  // 干地/雪地扬尘
+  if (car.slip > 0.4){
     ctx.save();
-    ctx.globalAlpha = Math.min(0.35, car.slip * 0.3);
+    ctx.globalAlpha = Math.min(0.32, car.slip*0.3);
     ctx.fillStyle = '#d9cdb4';
     for (let i = 0; i < 4; i++){
-      const t = (S.time * 2 + i * 0.25) % 1;
+      const t = (S.time*2 + i*0.25) % 1;
       ctx.beginPath();
-      ctx.ellipse(sx - Math.cos(car.a) * (36 + t * 44), sy - Math.sin(car.a) * (36 + t * 44) * TILT,
-                  7 + t * 18, 5 + t * 11, 0, 0, 6.2832);
+      ctx.ellipse(sx - Math.cos(car.a)*(36 + t*44), sy - Math.sin(car.a)*(36 + t*44)*TILT,
+                  7 + t*18, 5 + t*11, 0, 0, 6.2832);
       ctx.fill();
     }
     ctx.restore();
@@ -548,17 +993,11 @@ function drawCar(){
 }
 
 /* ============================================================
-   声音:全程序合成(无音频文件)
-   - 背景乐:琵琶味儿的急板五声音阶 + 马蹄鼓点
-   - 引擎:锯齿波哨音,油门越大越高越响
-   - 打滑:带通噪声,随打滑量忽大忽小
+   声音：全合成
    ============================================================ */
-const A = {
-  ctx: null, on: true, ready: false,
-  master: null, music: null, engGain: null, slipGain: null,
-  eng1: null, eng2: null, engFilter: null,
-  nextNote: 0, stepIdx: 0, timer: null,
-};
+const A = { ctx:null, on:true, ready:false, master:null, music:null,
+            engGain:null, slipGain:null, eng1:null, eng2:null, engFilter:null,
+            nextNote:0, stepIdx:0, timer:null };
 
 function noiseBuf(ac){
   const len = ac.sampleRate * 2;
@@ -566,8 +1005,8 @@ function noiseBuf(ac){
   const d = buf.getChannelData(0);
   let last = 0;
   for (let i = 0; i < len; i++){
-    const w = Math.random() * 2 - 1;
-    last = (last + 0.02 * w) / 1.02;           // 偏棕噪声,更"沙"
+    const w = Math.random()*2 - 1;
+    last = (last + 0.02*w) / 1.02;
     d[i] = last * 3.2;
   }
   return buf;
@@ -579,10 +1018,8 @@ function audioInit(){
   if (!AC) return;
   const ac = new AC();
   A.ctx = ac;
-
   A.master = ac.createGain(); A.master.gain.value = 0.9; A.master.connect(ac.destination);
 
-  // ---- 引擎 ----
   A.eng1 = ac.createOscillator(); A.eng1.type = 'sawtooth';
   A.eng2 = ac.createOscillator(); A.eng2.type = 'square';
   A.engFilter = ac.createBiquadFilter(); A.engFilter.type = 'lowpass'; A.engFilter.frequency.value = 480;
@@ -591,25 +1028,21 @@ function audioInit(){
   A.engFilter.connect(A.engGain); A.engGain.connect(A.master);
   A.eng1.start(); A.eng2.start();
 
-  // ---- 打滑 ----
   const n = ac.createBufferSource(); n.buffer = noiseBuf(ac); n.loop = true;
   const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 0.8;
   A.slipGain = ac.createGain(); A.slipGain.gain.value = 0.0001;
-  n.connect(bp); bp.connect(A.slipGain); A.slipGain.connect(A.master);
   A.slipBP = bp;
+  n.connect(bp); bp.connect(A.slipGain); A.slipGain.connect(A.master);
   n.start();
 
-  // ---- 背景乐 ----
   A.music = ac.createGain(); A.music.gain.value = 0.0; A.music.connect(A.master);
-  A.music.gain.linearRampToValueAtTime(0.11, ac.currentTime + 2.0);   // 轻一点进
+  A.music.gain.linearRampToValueAtTime(0.10, ac.currentTime + 2.0);
 
-  A.nextNote = ac.currentTime + 0.1;
-  A.stepIdx = 0;
+  A.nextNote = ac.currentTime + 0.1; A.stepIdx = 0;
   A.timer = setInterval(schedMusic, 90);
   A.ready = true;
 }
 
-// 五声羽调:A C D E G,急板
 const SC = [0, 3, 5, 7, 10];
 const PAT_A = [0, 0, 2, 3, 4, 3, 2, 0, 1, 2, 3, 4, 3, 2, 1, 0];
 const PAT_B = [0, 2, 4, 2, 3, 4, 3, 2, 1, 0, 2, 1, 0, 2, 4, 5];
@@ -617,24 +1050,22 @@ const PAT_C = [4, 3, 2, 3, 1, 2, 3, 4, 2, 1, 0, 1, 2, 3, 4, 5];
 
 function noteFreq(i, oct){
   const k = i % SC.length, o = Math.floor(i / SC.length) + oct;
-  return 220 * Math.pow(2, (SC[k] + 12 * o) / 12);
+  return 220 * Math.pow(2, (SC[k] + 12*o) / 12);
 }
-
 function pluck(t, f, dur, g){
   const ac = A.ctx;
   const o1 = ac.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
-  const o2 = ac.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f * 2.01;
+  const o2 = ac.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f*2.01;
   const g2 = ac.createGain(); g2.gain.value = 0.18;
   const env = ac.createGain();
   env.gain.setValueAtTime(0, t);
   env.gain.linearRampToValueAtTime(g, t + 0.006);
   env.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  const bp = ac.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 3600; bp.Q.value = 3;
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.Q.value = 3;
   o1.connect(env); o2.connect(g2); g2.connect(env);
-  env.connect(bp); bp.connect(A.music);
+  env.connect(lp); lp.connect(A.music);
   o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
 }
-
 function drum(t, type){
   const ac = A.ctx;
   if (type === 'kick'){
@@ -645,173 +1076,179 @@ function drum(t, type){
     g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
     o.connect(g); g.connect(A.music); o.start(t); o.stop(t + 0.2);
   } else {
-    const src = ac.createBufferSource(); src.buffer = A.noiseShort || (A.noiseShort = noiseBuf(ac));
-    const hp = ac.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = type === 'ma' ? 1500 : 900;
+    const src = ac.createBufferSource();
+    if (!A.noiseShort) A.noiseShort = noiseBuf(ac);
+    src.buffer = A.noiseShort;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = type === 'ma' ? 1500 : 900;
     const g = ac.createGain();
-    g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    src.connect(hp); hp.connect(g); g.connect(A.music);
+    g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    src.connect(bp); bp.connect(g); g.connect(A.music);
     src.start(t, Math.random(), 0.06);
   }
 }
-
 function schedMusic(){
   const ac = A.ctx; if (!ac) return;
-  const stepDur = 0.098;                       // 约 153 BPM 的十六分音符
+  const stepDur = 0.098;
   while (A.nextNote < ac.currentTime + 0.25){
     const s = A.stepIdx;
     const bar = Math.floor(s / 16) % 4;
     const pat = bar === 1 ? PAT_B : (bar === 3 ? PAT_C : PAT_A);
     const noteIdx = pat[s % 16];
     const t = A.nextNote;
-
-    // 琵琶:主音 + 偶尔高八度叠
-    pluck(t, noteFreq(noteIdx, 0), 0.30, 0.055);
-    if (s % 8 === 5) pluck(t, noteFreq(noteIdx + 2, 1), 0.18, 0.03);
-
-    // 鼓:马蹄(哒哒)+ 拍点
+    pluck(t, noteFreq(noteIdx, 0), 0.30, 0.05);
+    if (s % 8 === 5) pluck(t, noteFreq(noteIdx + 2, 1), 0.18, 0.028);
     if (s % 4 === 0) drum(t, 'kick');
     if (s % 8 === 2 || s % 8 === 3) drum(t, 'ma');
-
     A.nextNote += stepDur;
     A.stepIdx++;
   }
 }
 
-function audioFrame(dt){
+// 一次性音效
+function sfx(kind){
   if (!A.ctx || !A.on) return;
-  const ac = A.ctx;
-  const th = Math.abs(C.throttle);
-  const rpm = 0.18 + th * 0.82;
-  const f = 52 + rpm * 165 + Math.min(60, Math.abs(car.vf) * 0.12);
-  A.eng1.frequency.setTargetAtTime(f, ac.currentTime, 0.06);
-  A.eng2.frequency.setTargetAtTime(f * 0.5, ac.currentTime, 0.06);
-  A.engFilter.frequency.setTargetAtTime(380 + rpm * 1500, ac.currentTime, 0.08);
-  A.engGain.gain.setTargetAtTime(0.015 + th * 0.075, ac.currentTime, 0.08);
-
-  const sl = Math.min(1, car.slip * 0.9);
-  A.slipGain.gain.setTargetAtTime(sl * (0.05 + 0.12 * Math.min(1, 0.3 + pitAt(car.x, car.y))), ac.currentTime, 0.05);
-  A.slipBP.frequency.setTargetAtTime(820 + sl * 900, ac.currentTime, 0.1);
+  const ac = A.ctx, t = ac.currentTime;
+  const noise = (dur, freq, q, gain) => {
+    const src = ac.createBufferSource();
+    if (!A.noiseLong) A.noiseLong = noiseBuf(ac);
+    src.buffer = A.noiseLong;
+    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    src.connect(bp); bp.connect(g); g.connect(A.master);
+    src.start(t, Math.random(), dur + 0.05);
+  };
+  const tone = (f0, f1, dur, gain, type) => {
+    const o = ac.createOscillator(); o.type = type || 'sine';
+    o.frequency.setValueAtTime(f0, t);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(gain, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(A.master); o.start(t); o.stop(t + dur + 0.02);
+  };
+  switch (kind){
+    case 'thud':    tone(150, 70, 0.12, 0.34); noise(0.10, 500, 1.2, 0.20); break;
+    case 'crash':   noise(0.22, 900, 0.8, 0.30); tone(190, 60, 0.18, 0.28); break;
+    case 'rockhit': noise(0.16, 1400, 1.5, 0.26); tone(240, 90, 0.14, 0.22); break;
+    case 'hit':     tone(320, 180, 0.10, 0.22, 'square'); noise(0.08, 700, 1.0, 0.16); break;
+    case 'build':   tone(420, 520, 0.14, 0.16, 'triangle'); break;
+    case 'throw':   noise(0.12, 300, 1.0, 0.10); break;
+  }
 }
 
-/* ---------------- 控制:摇杆 ---------------- */
+function audioFrame(dt){
+  if (!A.ctx) return;
+  const ac = A.ctx;
+  const th = Math.abs(C.throttle);
+  const rpm = 0.18 + th*0.82;
+  const f = 52 + rpm*165 + Math.min(60, Math.abs(car.vf)*0.12);
+  A.eng1.frequency.setTargetAtTime(f, ac.currentTime, 0.06);
+  A.eng2.frequency.setTargetAtTime(f*0.5, ac.currentTime, 0.06);
+  A.engFilter.frequency.setTargetAtTime(380 + rpm*1500, ac.currentTime, 0.08);
+  A.engGain.gain.setTargetAtTime((A.on ? 1 : 0) * (0.015 + th*0.07), ac.currentTime, 0.08);
+  const sl = Math.min(1, car.slip*0.9);
+  A.slipGain.gain.setTargetAtTime((A.on ? 1 : 0) * sl * 0.08, ac.currentTime, 0.05);
+  A.slipBP.frequency.setTargetAtTime(820 + sl*900, ac.currentTime, 0.1);
+}
+
+/* ============================================================
+   控制：摇杆（只认车头前 180°）+ 拉杆（油/空挡/倒）
+   ============================================================ */
 const joyEl = document.getElementById('joy');
 const joyKnob = document.getElementById('joyKnob');
+const joyArcEl = document.getElementById('joyArc');
 const levEl = document.getElementById('lever');
 const levKnob = document.getElementById('levKnob');
-const JR = 58;           // 摇杆最大偏移(像素)
+const JR = 58;
+let joyId = null, levId = null, levReleased = true, leverV = 0;
+const joyC = { x:0, y:0 };
+const LS = 108;
 
-let joyId = null, levId = null;
-const joyC = { x: 0, y: 0 };
+function joyRect(){ const r = joyEl.getBoundingClientRect(); return { cx:r.left + r.width/2, cy:r.top + r.height/2 }; }
 
-function joyRect(){ const r = joyEl.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }
-const joyArcEl = document.getElementById('joyArc');
-
-// 摇杆可以整片左侧区域按下去(不局限那个圆)
 window.addEventListener('pointerdown', e => {
-  const r = joyEl.getBoundingClientRect();
-  if (e.clientX < window.innerWidth * 0.5 && joyId === null && e.clientY > window.innerHeight * 0.25){
+  if (e.clientX < window.innerWidth*0.5 && joyId === null && e.clientY > window.innerHeight*0.22){
     const c = joyRect();
     joyC.x = c.cx; joyC.y = c.cy;
     joyId = e.pointerId;
     try { joyEl.setPointerCapture(e.pointerId); } catch(_){}
     joyMove(e);
   }
-}, { passive: false });
+}, { passive:false });
 
 function joyMove(e){
   const dx = e.clientX - joyC.x, dy = e.clientY - joyC.y;
   const d = Math.hypot(dx, dy) || 1;
   const k = Math.min(1, d / JR);
-  const ox = dx / d * JR * k, oy = dy / d * JR * k;
-  joyKnob.style.transform = `translate(${ox}px,${oy}px)`;
-
-  // 只有「车头前 180°」有效:摇杆推的方向跟车头夹角小于 90° 才算,背向那半圈推了不给方向
-  const mag = Math.min(1, k * 1.15);
+  joyKnob.style.transform = `translate(${dx/d*JR*k}px,${dy/d*JR*k}px)`;
+  const mag = Math.min(1, k*1.15);
   if (d < 14){ C.steer = 0; joyKnob.style.opacity = 1; return; }
-  const stick = Math.atan2(dy, dx);                       // 屏幕/世界方向
+  const stick = Math.atan2(dy, dx);
   let diff = stick - car.a;
-  diff = Math.atan2(Math.sin(diff), Math.cos(diff));      // 归一到 -π..π
-  if (Math.abs(diff) > Math.PI / 2){
-    C.steer = 0; joyKnob.style.opacity = 0.28;            // 无效区:半透明
-    return;
-  }
+  diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+  if (Math.abs(diff) > Math.PI/2){ C.steer = 0; joyKnob.style.opacity = 0.28; return; }
   joyKnob.style.opacity = 1;
-  C.steer = Math.max(-1, Math.min(1, (diff / (Math.PI / 2)) * mag));
+  C.steer = clamp((diff / (Math.PI/2)) * mag, -1, 1);
 }
-
-window.addEventListener('pointermove', e => {
-  if (e.pointerId === joyId) joyMove(e);
-  if (e.pointerId === levId) levMove(e);
-}, { passive: false });
-
-function joyEnd(e){
-  if (e.pointerId === joyId){
-    joyId = null; C.steer = 0;
-    joyKnob.style.transform = 'translate(0,0)';
-  }
-  if (e.pointerId === levId){ levId = null; levReleased = true; }
-}
-window.addEventListener('pointerup', joyEnd);
-window.addEventListener('pointercancel', joyEnd);
-
-/* ---------------- 控制:拉杆(上油门/中刹/下倒车) ---------------- */
-let levReleased = true;      // 松手后弹簧回中
-let leverV = 0;              // 当前拉杆位置(-1..1)
-const LS = 108;              // 拉杆最大行程(像素)
 
 function levMove(e){
   const r = levEl.getBoundingClientRect();
-  const cy = r.top + r.height / 2;
-  let dy = cy - e.clientY;                 // 向上为正
-  dy = Math.max(-LS, Math.min(LS, dy));
+  const cy = r.top + r.height/2;
+  let dy = clamp(cy - e.clientY, -LS, LS);
   levKnob.style.transform = `translate(0,${-dy}px)`;
   applyLever(dy / LS);
 }
-function applyLever(v){                    // v: -1..1(上油门 / 中空挡 / 下倒车)
+function applyLever(v){
   leverV = v;
   const dead = 0.12;
-  if (Math.abs(v) < dead){
-    C.throttle = 0; C.brake = 0;             // 空挡:不给油、不刹,滑行
-    levKnob.textContent = '空';
-  } else if (v > 0){
-    C.throttle = (v - dead) / (1 - dead); C.brake = 0;
-    levKnob.textContent = '油';
-  } else {
-    C.throttle = (v + dead) / (1 - dead); C.brake = 0;
-    levKnob.textContent = '倒';
-  }
+  if (Math.abs(v) < dead){ C.throttle = 0; C.brake = 0; levKnob.textContent = '空'; }
+  else if (v > 0){ C.throttle = (v - dead)/(1 - dead); C.brake = 0; levKnob.textContent = '油'; }
+  else { C.throttle = (v + dead)/(1 - dead); C.brake = 0; levKnob.textContent = '倒'; }
 }
 levEl.addEventListener('pointerdown', e => {
   levId = e.pointerId; levReleased = false;
   try { levEl.setPointerCapture(e.pointerId); } catch(_){}
-  levMove(e);
-  e.preventDefault();
-}, { passive: false });
+  levMove(e); e.preventDefault();
+}, { passive:false });
 
-/* ---------------- 主循环 ---------------- */
+window.addEventListener('pointermove', e => {
+  if (e.pointerId === joyId) joyMove(e);
+  if (e.pointerId === levId) levMove(e);
+}, { passive:false });
+
+function pointerEnd(e){
+  if (e.pointerId === joyId){ joyId = null; C.steer = 0; joyKnob.style.transform = 'translate(0,0)'; joyKnob.style.opacity = 1; }
+  if (e.pointerId === levId){ levId = null; levReleased = true; }
+}
+window.addEventListener('pointerup', pointerEnd);
+window.addEventListener('pointercancel', pointerEnd);
+
+/* ============================================================
+   主循环
+   ============================================================ */
 let last = performance.now(), accT = 0;
 
 function frame(t){
-  const dt = Math.min(0.05, (t - last) / 1000);
+  const dt = Math.min(0.05, (t - last)/1000);
   last = t;
 
-  // 松手后拉杆弹簧回中(这就是"拉的手感")
+  // 拉杆松手弹簧回中
   if (levId === null && levReleased && Math.abs(leverV) > 0.002){
-    leverV *= Math.exp(-dt * 9);                 // 指数回弹,像橡皮筋
+    leverV *= Math.exp(-dt*9);
     applyLever(leverV);
-    levKnob.style.transform = `translate(0,${-leverV * LS}px)`;
+    levKnob.style.transform = `translate(0,${-leverV*LS}px)`;
   }
-
-  // 摇杆上的"有效 180°"弧跟着车头转
-  joyArcEl.style.transform = `rotate(${90 + car.a * 180 / Math.PI}deg)`;
+  // 摇杆有效弧跟着车头转
+  joyArcEl.style.transform = `rotate(${90 + car.a*180/Math.PI}deg)`;
 
   if (S.running && !S.won){
     accT += dt;
-    while (accT >= 1 / 120){ step(1 / 120); accT -= 1 / 120; }
+    while (accT >= 1/120){ stepCar(1/120); stepWorld(1/120); accT -= 1/120; }
   } else if (S.won){
-    // 过关后车慢慢停住
-    car.vx *= 0.94; car.vy *= 0.94;
-    step(1 / 120);
+    car.vx *= 0.95; car.vy *= 0.95;
+    stepCar(1/120);
   }
 
   audioFrame(dt);
@@ -820,66 +1257,52 @@ function frame(t){
   requestAnimationFrame(frame);
 }
 
-/* ---------------- HUD ---------------- */
 function updateHud(){
-  const lv = LEVELS[S.lv];
-  document.getElementById('lvName').textContent = lv.name;
-  document.getElementById('lvHint').textContent = S.won ? '到了!' : lv.hint;
-  document.getElementById('stuckBar').style.width = Math.round(Math.min(1, car.stuck) * 100) + '%';
-  document.getElementById('slipBar').style.width = Math.round(Math.min(1, car.slip) * 100) + '%';
+  const left = S.sm.filter(m => !m.dead).length;
+  document.getElementById('smLeft').textContent = left + '/' + S.total;
+  const d = Math.round(car.dmg);
+  document.getElementById('dmgBar').style.width = Math.min(100, d) + '%';
+  document.getElementById('dmgTxt').textContent = d + '%';
+  document.getElementById('timeTxt').textContent = S.time.toFixed(0) + 's';
 }
 
-/* ---------------- 关卡流程 ---------------- */
-function loadLevel(i){
-  S.lv = (i + LEVELS.length) % LEVELS.length;
-  const lv = LEVELS[S.lv];
-  car.x = lv.start.x; car.y = lv.start.y; car.a = 0;
-  car.vx = car.vy = 0; car.slip = 0; car.stuck = 0; car.dirt = 0; car.vf = 0;
-  car.lastSign = 0; car.lastFlip = -9;
-  S.particles.length = 0; S.marks.length = 0;
-  S.cam.x = car.x; S.cam.y = car.y;
-  S.won = false; S.time = 0; S.impossibleShown = false;
-  C.throttle = 0; C.brake = 0; C.steer = 0; leverV = 0;
-  joyKnob.style.transform = 'translate(0,0)';
-  levKnob.style.transform = 'translate(0,0)';
-  levKnob.textContent = '空';
+/* ============================================================
+   过关 / 结算
+   ============================================================ */
+function ratingOf(dmg){
+  if (dmg <= 8)  return ['S', '毫发无伤'];
+  if (dmg <= 20) return ['A', '擦了一点皮'];
+  if (dmg <= 40) return ['B', '有点挂彩'];
+  if (dmg <= 65) return ['C', '鼻青脸肿'];
+  return ['D', '快散架了'];
 }
 
-function celebrate(){
-  const lv = LEVELS[S.lv];
-  const key = 'lv' + S.lv;
-  if (!S.best[key] || S.time < S.best[key]){
-    S.best[key] = +S.time.toFixed(1);
-    localStorage.setItem('mud.best', JSON.stringify(S.best));
-  }
-  // 简单爆点:泥浆齐齐飞起
-  for (let i = 0; i < 40; i++){
-    const a = Math.random() * 6.2832, sp = 60 + Math.random() * 220;
-    S.particles.push({
-      x: car.x, y: car.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-      z: 10 + Math.random() * 10, vz: 90 + Math.random() * 160,
-      life: 0.8 + Math.random(), t: 0, r: 3 + Math.random() * 4,
-    });
-  }
-  if (S.lv === 2){
-    document.getElementById('lvHint').textContent = '......你居然。好吧,是我把泥设浅了。';
-  } else {
-    document.getElementById('lvHint').textContent = `到了!用时 ${S.time.toFixed(1)} 秒`;
-  }
+function winLevel(){
+  S.won = true;
+  const L = LEVELS[S.lv];
+  const dmg = Math.round(car.dmg);
+  const [g, gl] = ratingOf(dmg);
+  document.getElementById('rTitle').textContent = L.name + ' · 清场';
+  document.getElementById('rGrade').textContent = g;
+  document.getElementById('rGl').textContent = gl;
+  document.getElementById('rDmg').textContent = dmg + '%';
+  document.getElementById('rTime').textContent = S.time.toFixed(1) + 's';
+  document.getElementById('rKill').textContent = S.killed + ' 个';
+  document.getElementById('result').style.display = 'flex';
+  sfx('build');
 }
 
-/* ---------------- 按钮 / 启动 ---------------- */
-document.getElementById('btnRetry').addEventListener('click', () => loadLevel(S.lv));
-document.getElementById('btnNext').addEventListener('click', () => loadLevel(S.lv + 1));
+document.getElementById('rRetry').addEventListener('click', () => { loadLevel(S.lv); S.running = true; });
+document.getElementById('rNext').addEventListener('click', () => { loadLevel(S.lv + 1); S.running = true; });
+document.getElementById('btnRetry').addEventListener('click', () => { loadLevel(S.lv); S.running = true; });
+document.getElementById('btnNext').addEventListener('click', () => { loadLevel(S.lv + 1); S.running = true; });
 document.getElementById('btnSound').addEventListener('click', e => {
   A.on = !A.on;
   if (A.master) A.master.gain.value = A.on ? 0.9 : 0;
   e.target.textContent = A.on ? '音·开' : '音·关';
 });
 
-document.getElementById('btnStart').addEventListener('click', () => startGame());
-document.getElementById('btnStart2').addEventListener('click', () => startGame());
-
+/* ---------------- 开始 ---------------- */
 let started = false;
 async function startGame(){
   if (started) return;
@@ -889,7 +1312,6 @@ async function startGame(){
   audioInit();
   S.running = true;
   resize();
-  // 全屏 + 锁横屏:放在后台做,不阻塞开局
   (async () => {
     let locked = false;
     try {
@@ -898,35 +1320,18 @@ async function startGame(){
     } catch(_){}
     if (!locked && window.innerHeight > window.innerWidth){
       const t = document.getElementById('rotTip');
-      if (t) t.textContent = '没锁上:下拉控制中心打开「自动旋转」,再把手机转横';
+      if (t) t.textContent = '没锁上：下拉控制中心打开「自动旋转」，再把手机转横';
     }
     setTimeout(resize, 400);
   })();
 }
+document.getElementById('btnStart').addEventListener('click', startGame);
+document.getElementById('btnStart2').addEventListener('click', startGame);
 
-// 键盘也能玩(电脑上调试方便)
-const keys = {};
-window.addEventListener('keydown', e => {
-  keys[e.key.toLowerCase()] = true;
-  if (e.key.toLowerCase() === 'r') loadLevel(S.lv);
-  if (e.key.toLowerCase() === 'n') loadLevel(S.lv + 1);
-});
-window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
-setInterval(() => {
-  if (!S.running) return;
-  if (joyId !== null || levId !== null) return;
-  let st = 0, th = 0;
-  if (keys['a'] || keys['arrowleft']) st -= 1;
-  if (keys['d'] || keys['arrowright']) st += 1;
-  if (keys['w'] || keys['arrowup']) th += 1;
-  if (keys['s'] || keys['arrowdown']) th -= 1;
-  if (st || th){ C.steer = st; applyLever(th); levKnob.style.transform = `translate(0,${-th * LS}px)`; }
-}, 30);
-
-/* ---------------- 走起 ---------------- */
+/* ---------------- 启动 ---------------- */
 loadLevel(0);
 requestAnimationFrame(frame);
-setTimeout(() => { resize(); }, 300);
+setTimeout(resize, 300);
 </script>
 </body>
 </html>
