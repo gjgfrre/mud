@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a120c">
+<title>刷坑 · 法拉利脱困</title>
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+  html,body{margin:0;height:100%;overflow:hidden;background:#150f0a;font-family:"Songti SC","STSong","SimSun",serif;color:#efe3cd;touch-action:none;overscroll-behavior:none}
+  #stage{display:block;width:100%;height:100%}
+  #hud{position:fixed;inset:0;pointer-events:none;font-size:13px}
+  #hud .tl{position:absolute;left:16px;top:10px;text-shadow:0 1px 2px #000}
+  #hud .tl b{color:#f2c14e;font-weight:400;letter-spacing:.1em}
+  #hud .tl small{display:block;color:#b7a382;font-size:11px;margin-top:2px}
+  #hud .btns{position:absolute;right:14px;top:10px;display:flex;gap:8px;pointer-events:auto}
+  #hud button{background:rgba(25,18,12,.6);border:1px solid #5a4a30;color:#e0cf9f;border-radius:18px;
+    padding:6px 12px;font-family:inherit;font-size:12px;letter-spacing:.08em}
+  #hud button:active{background:rgba(201,162,39,.2)}
+  #hud .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:8px;color:#b7a382;font-size:11px}
+  #hud .strip i{display:block;width:120px;height:6px;border:1px solid #5a4a30;border-radius:3px;overflow:hidden;background:#241a12}
+  #hud .strip i em{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a5a2b,#d99b45)}
+
+  /* 左：摇杆 */
+  #joy{position:fixed;left:5vw;bottom:7vh;width:150px;height:150px;border-radius:50%;
+        background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.07), rgba(255,255,255,.02) 60%, transparent 70%);
+        border:1px solid rgba(230,210,170,.18);touch-action:none}
+  #joy .knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px 0 0 -31px;border-radius:50%;
+        background:radial-gradient(circle at 35% 30%, #f0dfb8, #b99a5e 70%, #7a6238);
+        border:1px solid rgba(0,0,0,.35);box-shadow:0 4px 10px rgba(0,0,0,.5)}
+  #joyLbl{position:fixed;left:5vw;bottom:calc(7vh + 158px);color:#9d8a66;font-size:11px;letter-spacing:.16em}
+
+  /* 右：拉杆 */
+  #lever{position:fixed;right:5vw;bottom:7vh;width:86px;height:280px;border-radius:43px;
+        background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+        border:1px solid rgba(230,210,170,.18);touch-action:none}
+  #lever .mid{position:absolute;left:8px;right:8px;top:50%;height:1px;background:rgba(230,210,170,.3)}
+  #lever .midlbl{position:absolute;right:96px;top:50%;transform:translateY(-50%);color:#c8a86a;font-size:11px;white-space:nowrap}
+  #lever .knob{position:absolute;left:50%;top:50%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;
+        background:radial-gradient(circle at 35% 30%, #f2d7a6, #a9824a 70%, #6d5127);
+        border:1px solid rgba(0,0,0,.35);box-shadow:0 5px 12px rgba(0,0,0,.55);
+        display:flex;align-items:center;justify-content:center;color:#3a2a14;font-size:12px;letter-spacing:.1em}
+  #lever .hi,#lever .lo{position:absolute;left:0;right:0;text-align:center;color:#9d8a66;font-size:10px;letter-spacing:.12em}
+  #lever .hi{top:-18px} #lever .lo{bottom:-18px}
+
+  /* 开场 / 竖屏 */
+  #start{position:fixed;inset:0;background:radial-gradient(circle at 50% 40%, #2a1d12, #110b07 70%);
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px}
+  #start h1{font-size:30px;letter-spacing:.3em;margin:0;color:#f2c14e;font-weight:400;text-indent:.3em}
+  #start p{margin:0;color:#b7a382;font-size:13px;line-height:1.9}
+  #start button{margin-top:8px;background:#f2c14e;border:0;color:#20160c;border-radius:26px;padding:13px 34px;
+    font-family:inherit;font-size:15px;letter-spacing:.2em}
+  #portrait{position:fixed;inset:0;background:#110b07;display:none;align-items:center;justify-content:center;
+    flex-direction:column;gap:12px;text-align:center;color:#c8a86a;z-index:50}
+  @media (orientation: portrait){ #portrait{display:flex} }
+  #portrait .ph{width:74px;height:120px;border:2px solid #c8a86a;border-radius:10px;animation:rot 1.6s ease-in-out infinite}
+  @keyframes rot{0%,40%{transform:rotate(0)}70%,100%{transform:rotate(-90deg)}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+
+<div id="hud">
+  <div class="tl"><b id="lvName">第 1 关</b><small id="lvHint"></small></div>
+  <div class="btns">
+    <button id="btnRetry">重来</button>
+    <button id="btnNext">下一关</button>
+    <button id="btnSound">音·开</button>
+  </div>
+  <div class="strip"><span>陷泥</span><i><em id="stuckBar"></em></i><span>打滑</span><i><em id="slipBar"></em></i></div>
+</div>
+
+<div id="joyLbl">方向</div>
+<div id="joy"><div class="knob" id="joyKnob"></div></div>
+<div id="lever">
+  <div class="hi">油门</div>
+  <div class="mid"></div><div class="midlbl">刹</div>
+  <div class="lo">倒车</div>
+  <div class="knob" id="levKnob">刹</div>
+</div>
+
+<div id="start">
+  <h1>刷 坑</h1>
+  <p>红色法拉利，土路泥坑里挣扎求生<br>左边摇杆打方向 · 右边拉杆：上油门／中刹车／下倒车</p>
+  <button id="btnStart">开 始</button>
+</div>
+
+<div id="portrait"><div class="ph"></div><div>把手机横过来</div></div>
+
+<script>
+/* ============================================================
+   刷坑 · 单文件小游戏
+   坐标系：世界平面 x 向右、y 向下（像素），视角是「后俯视」——
+   画的时候把 y 压扁到 TILT 倍，车再往上抬一点，就有俯视倾角感
+   ============================================================ */
+
+const cvs = document.getElementById('stage');
+const ctx = cvs.getContext('2d');
+let W = 0, H = 0, DPR = 1;
+const TILT = 0.62;            // 纵向压扁系数（越小越"平视"）
+
+function resize(){
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth; H = window.innerHeight;
+  cvs.width = Math.floor(W * DPR); cvs.height = Math.floor(H * DPR);
+  cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 200));
+resize();
+
+/* ---------------- 关卡 ---------------- */
+const LEVELS = [
+  {
+    name: '第 1 关 · 热身',
+    hint: '泥不深，油门给稳点就过去了',
+    start: { x: 140, y: 300 },
+    goal:  { x: 1500, y: 300, r: 62 },
+    pits: [
+      { x: 520, y: 300, rx: 130, ry: 95, d: 0.30 },
+      { x: 1020, y: 330, rx: 165, ry: 110, d: 0.42 },
+    ],
+    bounds: { x0: 0, x1: 1700, y0: 70, y1: 530 },
+  },
+  {
+    name: '第 2 关 · 地狱',
+    hint: '连环深坑，能过，但要晃车——别把油门踩死',
+    start: { x: 140, y: 300 },
+    goal:  { x: 2500, y: 300, r: 62 },
+    pits: [
+      { x: 420,  y: 300, rx: 175, ry: 165, d: 0.82 },
+      { x: 780,  y: 205, rx: 150, ry: 130, d: 0.76 },
+      { x: 780,  y: 405, rx: 150, ry: 130, d: 0.76 },
+      { x: 1130, y: 300, rx: 195, ry: 175, d: 0.90 },
+      { x: 1500, y: 195, rx: 140, ry: 118, d: 0.80 },
+      { x: 1500, y: 415, rx: 140, ry: 118, d: 0.80 },
+      { x: 1830, y: 300, rx: 185, ry: 168, d: 0.86 },
+      { x: 2160, y: 235, rx: 132, ry: 112, d: 0.74 },
+      { x: 2160, y: 420, rx: 132, ry: 112, d: 0.74 },
+    ],
+    bounds: { x0: 0, x1: 2700, y0: 70, y1: 530 },
+  },
+  {
+    name: '第 3 关 · 绝路',
+    hint: '这一关……没有出口。别骂我，是他让我这么设的',
+    start: { x: 140, y: 300 },
+    goal:  { x: 2400, y: 300, r: 62 },
+    pits: [
+      { x: 900,  y: 300, rx: 620, ry: 480, d: 1.00 },
+      { x: 1700, y: 300, rx: 520, ry: 420, d: 1.00 },
+    ],
+    bounds: { x0: 0, x1: 2700, y0: 40, y1: 560 },
+  },
+];
+
+/* ---------------- 车 ---------------- */
+const car = {
+  x: 0, y: 0, a: 0,          // 位置 / 朝向（弧度）
+  vx: 0, vy: 0,              // 速度
+  slip: 0, stuck: 0, dirt: 0,
+  vf: 0,                     // 沿车头速度（缓存给渲染/马力用）
+  lastSign: 0, lastFlip: -9, // 晃车用：上一次油门方向 / 换向时刻
+};
+const C = { steer: 0, throttle: 0, brake: 0 };   // 控制量
+
+/* ---------------- 状态 ---------------- */
+const S = {
+  lv: 0, running: false, won: false, impossibleShown: false,
+  cam: { x: 0, y: 0 },
+  particles: [], marks: [],
+  time: 0,
+  best: JSON.parse(localStorage.getItem('mud.best') || '{}'),
+};
+
+/* ---------------- 地形 ---------------- */
+function pitAt(x, y){
+  const lv = LEVELS[S.lv];
+  let d = 0;
+  for (const p of lv.pits){
+    const dx = (x - p.x) / p.rx, dy = (y - p.y) / p.ry;
+    const r2 = dx*dx + dy*dy;
+    if (r2 < 1){
+      const k = 1 - r2;                    // 中心最深
+      d = Math.max(d, p.d * Math.min(1, k * 1.6));
+    }
+  }
+  return d;
+}
+
+/* ---------------- 物理 ---------------- */
+function step(dt){
+  const lv = LEVELS[S.lv];
+
+  // ---- 控制输入 ----
+  const th = C.throttle;                       // -1..1（+油门，-倒车）
+  const st = C.steer;
+
+  const fx = Math.cos(car.a), fy = Math.sin(car.a);
+  const rx = -fy, ry = fx;
+  let vf = car.vx * fx + car.vy * fy;           // 纵向速度
+  let vr = car.vx * rx + car.vy * ry;           // 横向速度
+
+  // ---- 泥有多深（坑本身 + 自己踩出来的陷）----
+  const depth = Math.min(1, pitAt(car.x, car.y) + car.stuck * 0.45);
+  const grip  = 1 - 0.72 * depth;               // 干燥 1 → 深泥 0.28
+
+  // ---- 驱动力：泥里轮子空转，力气大半天使不上 ----
+  const POWER = 700;
+  let acc = th * POWER * (1 - 0.55 * Math.pow(depth, 1.5));
+  // ---- 阻力：粘滞型，泥越深，速度掉得越快 ----
+  let kdrag = 1.6 + 14 * Math.pow(depth, 4);
+  if (depth > 0.95) kdrag += 200 * (depth - 0.95) / 0.05;   // 泥湖：彻底湍死，轮子悬空空转
+  acc -= vf * kdrag;
+  if (C.brake > 0.02 && Math.abs(vf) > 2) acc -= Math.sign(vf) * C.brake * 1100;
+
+  vf += acc * dt;
+  if (Math.abs(vf) < 1.5 && Math.abs(th) < 0.05) vf = 0;
+
+  // ---- 侧向抓地（泥里滑得厉害）----
+  vr *= Math.max(0, 1 - Math.min(0.95, (grip * 9 + 1.0) * dt));
+
+  // ---- 转向：没速度打不动方向，泥里更迟钝 ----
+  const turn = st * Math.min(2.7, Math.abs(vf) / 95) * Math.sign(vf || 1) * (0.5 + 0.5 * grip);
+  car.a += turn * dt;
+
+  // ---- 打滑：轮速 - 车速 ----
+  const wheel = th * 330;
+  const slipRaw = (Math.abs(wheel - vf) / 250) * (0.45 + 0.75 * depth);
+  car.slip += (Math.min(1.3, slipRaw) - car.slip) * Math.min(1, dt * 9);
+
+  // ---- 越踩越深：泥里越慢、空转越狠，往下陷得越快 ----
+  //      stall（0=在跑, 1=原地）—> 连续变化，没有断崖
+  const stall = Math.max(0, 1 - Math.abs(vf) / 70);
+  const digRate = Math.max(0, car.slip - 0.45) * stall * 0.35;
+  car.stuck = Math.min(0.95, car.stuck + digRate * dt);
+  if (Math.abs(vf) > 90)      car.stuck = Math.max(0, car.stuck - dt * 0.6);
+  else if (Math.abs(vf) > 25) car.stuck = Math.max(0, car.stuck - dt * 0.12);   // 慢慢蹭也能一点点化开
+
+  // ---- 晃车：油门/倒车来回切，能把踩实的泥「饶」松一点 ----
+  if (Math.abs(th) > 0.3){
+    const sgn = Math.sign(th);
+    if (car.lastSign !== 0 && sgn !== car.lastSign && S.time - car.lastFlip > 0.18){
+      car.stuck = Math.max(0, car.stuck - 0.16);
+      car.lastFlip = S.time;
+    }
+    car.lastSign = sgn;
+  }
+
+  if (depth > 0.05) car.dirt = Math.min(1, car.dirt + dt * 0.35 * depth);
+
+  // ---- 合成速度 ----
+  car.vx = fx * vf + rx * vr;
+  car.vy = fy * vf + ry * vr;
+  car.vf = vf;
+
+  car.x += car.vx * dt;
+  car.y += car.vy * dt;
+
+  // ---- 边界 ----
+  const B = lv.bounds;
+  if (car.x < B.x0){ car.x = B.x0; car.vx *= -0.3; }
+  if (car.x > B.x1){ car.x = B.x1; car.vx *= -0.3; }
+  if (car.y < B.y0){ car.y = B.y0; car.vy *= -0.3; }
+  if (car.y > B.y1){ car.y = B.y1; car.vy *= -0.3; }
+
+  // ---- 泥浆飞溅 ----
+  if (car.slip > 0.35 && depth > 0.12 && Math.random() < 0.55){
+    const n = 1 + (Math.random() < 0.4 ? 1 : 0);
+    for (let i = 0; i < n; i++){
+      const sp = 40 + Math.random() * 130;
+      S.particles.push({
+        x: car.x - fx * 18 + (Math.random() - .5) * 24,
+        y: car.y - fy * 18 + (Math.random() - .5) * 18,
+        vx: -fx * sp + (Math.random() - .5) * 90,
+        vy: -fy * sp + (Math.random() - .5) * 90,
+        z: 4 + Math.random() * 6, vz: 30 + Math.random() * 70,
+        life: 0.5 + Math.random() * 0.5, t: 0, r: 2 + Math.random() * 3,
+      });
+    }
+  }
+  // 车辙
+  if (car.slip > 0.45 && depth > 0.2 && Math.random() < 0.5){
+    S.marks.push({ x: car.x, y: car.y, r: 12 + Math.random() * 8, a: 0.16 });
+    if (S.marks.length > 420) S.marks.shift();
+  }
+
+  // 粒子推进
+  for (let i = S.particles.length - 1; i >= 0; i--){
+    const p = S.particles[i];
+    p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vz -= 260 * dt; p.z += p.vz * dt;
+    if (p.z < 0 || p.t > p.life) S.particles.splice(i, 1);
+  }
+
+  // ---- 过关 ----
+  const g = lv.goal;
+  const gd = Math.hypot(car.x - g.x, car.y - g.y);
+  if (!S.won && gd < g.r){ S.won = true; celebrate(); }
+
+  // ---- 镜头 ----
+  S.cam.x += (car.x + car.vx * 0.25 - S.cam.x) * Math.min(1, dt * 4);
+  S.cam.y += (car.y + car.vy * 0.25 - S.cam.y) * Math.min(1, dt * 3);
+  S.cam.x = Math.max(W / 2, Math.min(lv.bounds.x1 - W / 2, S.cam.x));
+  S.cam.y = Math.max(120, Math.min(lv.bounds.y1 - 40, S.cam.y));
+
+  S.time += dt;
+}
+
+/* ---------------- 投影（俯视倾角） ---------------- */
+function proj(x, y){
+  return [ W / 2 + (x - S.cam.x), H * 0.52 + (y - S.cam.y) * TILT ];
+}
+
+/* ---------------- 画 ---------------- */
+function hash(i, j){
+  let n = (i * 374761393 + j * 668265263) ^ 0x5bf03635;
+  n = (n ^ (n >> 13)) * 1274126177;
+  return ((n ^ (n >> 16)) >>> 0) / 4294967295;
+}
+
+function render(){
+  const lv = LEVELS[S.lv];
+
+  // 天空/远景带（屏幕上部，制造地平线感）
+  const sky = ctx.createLinearGradient(0, 0, 0, H * 0.5);
+  sky.addColorStop(0, '#241a12');
+  sky.addColorStop(1, '#3a2a1c');
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, H * 0.5);
+
+  // 地面
+  const gg = ctx.createLinearGradient(0, H * 0.4, 0, H);
+  gg.addColorStop(0, '#6b4f30');
+  gg.addColorStop(0.4, '#7d5c37');
+  gg.addColorStop(1, '#5d4426');
+  ctx.fillStyle = gg; ctx.fillRect(0, H * 0.5 - 2, W, H * 0.5 + 2);
+
+  // 地面碎点（随镜头滚动）
+  const cell = 90;
+  const x0 = Math.floor((S.cam.x - W) / cell), x1 = Math.ceil((S.cam.x + W) / cell);
+  const y0 = Math.floor((S.cam.y - H) / cell), y1 = Math.ceil((S.cam.y + H) / cell);
+  for (let i = x0; i <= x1; i++){
+    for (let j = y0; j <= y1; j++){
+      const h1 = hash(i, j), h2 = hash(i + 91, j + 17);
+      const wx = i * cell + h1 * cell, wy = j * cell + h2 * cell;
+      const [sx, sy] = proj(wx, wy);
+      if (sy < H * 0.5 - 6) continue;
+      ctx.fillStyle = h1 > 0.5 ? 'rgba(60,42,24,.35)' : 'rgba(150,116,70,.22)';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 3 + h2 * 6, (3 + h2 * 6) * TILT, 0, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+
+  // 车辙
+  for (const m of S.marks){
+    const [sx, sy] = proj(m.x, m.y);
+    ctx.fillStyle = 'rgba(38,24,12,.5)';
+    ctx.beginPath(); ctx.ellipse(sx, sy, m.r, m.r * TILT, 0, 0, 6.2832); ctx.fill();
+  }
+
+  // 泥坑
+  for (const p of lv.pits){
+    const [sx, sy] = proj(p.x, p.y);
+    const rx = p.rx, ry = p.ry * TILT;
+    const gr = ctx.createRadialGradient(sx, sy, rx * 0.1, sx, sy, rx);
+    gr.addColorStop(0, p.d > 0.9 ? '#2a1a0d' : '#3a2413');
+    gr.addColorStop(0.62, '#4a2e17');
+    gr.addColorStop(0.9, 'rgba(90,60,32,.85)');
+    gr.addColorStop(1, 'rgba(120,86,46,0)');
+    ctx.save(); ctx.translate(sx, sy); ctx.scale(1, ry / rx);
+    ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832);
+    ctx.fillStyle = gr; ctx.fill();
+    // 泥浆纹
+    ctx.globalAlpha = 0.35; ctx.strokeStyle = '#1d1208'; ctx.lineWidth = 2;
+    for (let k = 1; k <= 3; k++){
+      ctx.beginPath(); ctx.arc(0, 0, rx * (0.3 + k * 0.18), 0, 6.2832); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // 终点
+  {
+    const g = lv.goal;
+    const [gx, gy] = proj(g.x, g.y);
+    ctx.save();
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = '#f2c14e'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(gx, gy, g.r, g.r * TILT, 0, 0, 6.2832); ctx.stroke();
+    ctx.fillStyle = 'rgba(242,193,78,.14)'; ctx.fill();
+    ctx.fillStyle = '#f2c14e'; ctx.font = '20px serif'; ctx.textAlign = 'center';
+    ctx.fillText('B', gx, gy + 6);
+    // 旗杆
+    ctx.strokeStyle = '#d8c9a0'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 54); ctx.stroke();
+    ctx.fillStyle = '#d64545';
+    ctx.beginPath(); ctx.moveTo(gx, gy - 54); ctx.lineTo(gx + 34, gy - 44); ctx.lineTo(gx, gy - 34); ctx.fill();
+    ctx.restore();
+  }
+
+  // 粒子（在车下面画，看起来像从轮子底下溅出来）
+  for (const p of S.particles){
+    const [sx, sy] = proj(p.x, p.y);
+    const alpha = Math.max(0, 1 - p.t / p.life);
+    ctx.fillStyle = `rgba(86,56,28,${alpha * 0.85})`;
+    ctx.beginPath(); ctx.ellipse(sx, sy - p.z, p.r, p.r * 0.8, 0, 0, 6.2832); ctx.fill();
+  }
+
+  // 车
+  drawCar();
+
+  // 屏幕上的泥浆点（少量脏镜头感）
+  if (car.slip > 0.5){
+    ctx.fillStyle = 'rgba(70,44,20,.10)';
+    for (let i = 0; i < 6; i++){
+      const a = hash(Math.floor(S.time * 6), i);
+      ctx.beginPath();
+      ctx.ellipse(a * W, (hash(i, Math.floor(S.time * 5)) * H), 30 + a * 40, 20 + a * 20, a * 3, 0, 6.2832);
+      ctx.fill();
+    }
+  }
+}
+
+function roundRect(c, x, y, w, h, r){
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function drawCar(){
+  const [sx, sy] = proj(car.x, car.y);
+  const sink = car.stuck * 7;                 // 陷得越深，车身越低
+  const lift = 12 - sink;                     // 车顶抬起来的高度（假立体）
+
+  // 车影
+  ctx.save();
+  ctx.translate(sx, sy);
+  ctx.scale(1, TILT);
+  ctx.rotate(car.a);
+  ctx.fillStyle = 'rgba(0,0,0,.42)';
+  roundRect(ctx, -26, -14, 52, 28, 9); ctx.fill();
+  ctx.restore();
+
+  const drawAt = (dy, bodyA, bodyB, wheelA) => {
+    ctx.save();
+    ctx.translate(sx, sy - dy);
+    ctx.scale(1, TILT);
+    ctx.rotate(car.a);
+    // 轮子
+    ctx.fillStyle = wheelA;
+    [[-16, -15], [15, -15], [-16, 15], [15, 15]].forEach(([wx, wy]) => {
+      roundRect(ctx, wx - 6, wy, 12, 6, 2); ctx.fill();
+    });
+    // 车身（红）
+    const bg = ctx.createLinearGradient(-26, -14, 26, 14);
+    bg.addColorStop(0, bodyA); bg.addColorStop(1, bodyB);
+    ctx.fillStyle = bg;
+    roundRect(ctx, -27, -15, 54, 30, 10); ctx.fill();
+    // 车头尖一点
+    ctx.beginPath(); ctx.moveTo(27, -14); ctx.quadraticCurveTo(36, 0, 27, 14); ctx.fill();
+    // 挡风玻璃 + 车顶
+    ctx.fillStyle = 'rgba(20,26,36,.85)';
+    roundRect(ctx, 4, -11, 11, 22, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    roundRect(ctx, -14, -10, 12, 20, 4); ctx.fill();
+    ctx.restore();
+  };
+
+  // 侧壁（暗红，垫出厚度）
+  drawAt(lift - 4, '#7a1414', '#4d0d0d', '#0b0b0b');
+  // 顶面（亮红）
+  drawAt(lift, '#e0322f', '#a81616', '#1a1a1a');
+
+  // 车头灯
+  ctx.save();
+  ctx.translate(sx, sy - lift);
+  ctx.scale(1, TILT);
+  ctx.rotate(car.a);
+  ctx.fillStyle = 'rgba(255,232,150,.9)';
+  ctx.beginPath(); ctx.arc(27, -8, 3, 0, 6.2832); ctx.arc(27, 8, 3, 0, 6.2832); ctx.fill();
+  ctx.restore();
+
+  // 泥巴糊在车身上
+  if (car.dirt > 0.02){
+    ctx.save();
+    ctx.translate(sx, sy - lift);
+    ctx.scale(1, TILT);
+    ctx.rotate(car.a);
+    ctx.globalAlpha = Math.min(0.85, car.dirt * 0.0 + 0.0);
+    ctx.globalAlpha = Math.min(0.8, car.dirt * 0.8);
+    ctx.fillStyle = '#5a3a1c';
+    for (let i = 0; i < 6; i++){
+      const bx = -22 + hash(i, 7) * 44, by = -12 + hash(7, i) * 24;
+      ctx.beginPath(); ctx.ellipse(bx, by, 4 + hash(i, 3) * 6, 3 + hash(3, i) * 5, hash(i, i) * 3, 0, 6.2832); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 打滑的白烟（干地）+ 泥浆（湿地）已经由粒子处理，这里画后轮扬起的干尘
+  if (car.slip > 0.4 && pitAt(car.x, car.y) < 0.1){
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.35, car.slip * 0.3);
+    ctx.fillStyle = '#d9cdb4';
+    for (let i = 0; i < 4; i++){
+      const t = (S.time * 2 + i * 0.25) % 1;
+      ctx.beginPath();
+      ctx.ellipse(sx - Math.cos(car.a) * (30 + t * 40), sy - Math.sin(car.a) * (30 + t * 40) * TILT,
+                  6 + t * 16, 4 + t * 10, 0, 0, 6.2832);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
+/* ============================================================
+   声音：全程序合成（无音频文件）
+   - 背景乐：琵琶味儿的急板五声音阶 + 马蹄鼓点
+   - 引擎：锯齿波哨音，油门越大越高越响
+   - 打滑：带通噪声，随打滑量忽大忽小
+   ============================================================ */
+const A = {
+  ctx: null, on: true, ready: false,
+  master: null, music: null, engGain: null, slipGain: null,
+  eng1: null, eng2: null, engFilter: null,
+  nextNote: 0, stepIdx: 0, timer: null,
+};
+
+function noiseBuf(ac){
+  const len = ac.sampleRate * 2;
+  const buf = ac.createBuffer(1, len, ac.sampleRate);
+  const d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++){
+    const w = Math.random() * 2 - 1;
+    last = (last + 0.02 * w) / 1.02;           // 偏棕噪声，更"沙"
+    d[i] = last * 3.2;
+  }
+  return buf;
+}
+
+function audioInit(){
+  if (A.ctx) return;
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  const ac = new AC();
+  A.ctx = ac;
+
+  A.master = ac.createGain(); A.master.gain.value = 0.9; A.master.connect(ac.destination);
+
+  // ---- 引擎 ----
+  A.eng1 = ac.createOscillator(); A.eng1.type = 'sawtooth';
+  A.eng2 = ac.createOscillator(); A.eng2.type = 'square';
+  A.engFilter = ac.createBiquadFilter(); A.engFilter.type = 'lowpass'; A.engFilter.frequency.value = 480;
+  A.engGain = ac.createGain(); A.engGain.gain.value = 0.0001;
+  A.eng1.connect(A.engFilter); A.eng2.connect(A.engFilter);
+  A.engFilter.connect(A.engGain); A.engGain.connect(A.master);
+  A.eng1.start(); A.eng2.start();
+
+  // ---- 打滑 ----
+  const n = ac.createBufferSource(); n.buffer = noiseBuf(ac); n.loop = true;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1150; bp.Q.value = 0.8;
+  A.slipGain = ac.createGain(); A.slipGain.gain.value = 0.0001;
+  n.connect(bp); bp.connect(A.slipGain); A.slipGain.connect(A.master);
+  A.slipBP = bp;
+  n.start();
+
+  // ---- 背景乐 ----
+  A.music = ac.createGain(); A.music.gain.value = 0.0; A.music.connect(A.master);
+  A.music.gain.linearRampToValueAtTime(0.11, ac.currentTime + 2.0);   // 轻一点进
+
+  A.nextNote = ac.currentTime + 0.1;
+  A.stepIdx = 0;
+  A.timer = setInterval(schedMusic, 90);
+  A.ready = true;
+}
+
+// 五声羽调：A C D E G，急板
+const SC = [0, 3, 5, 7, 10];
+const PAT_A = [0, 0, 2, 3, 4, 3, 2, 0, 1, 2, 3, 4, 3, 2, 1, 0];
+const PAT_B = [0, 2, 4, 2, 3, 4, 3, 2, 1, 0, 2, 1, 0, 2, 4, 5];
+const PAT_C = [4, 3, 2, 3, 1, 2, 3, 4, 2, 1, 0, 1, 2, 3, 4, 5];
+
+function noteFreq(i, oct){
+  const k = i % SC.length, o = Math.floor(i / SC.length) + oct;
+  return 220 * Math.pow(2, (SC[k] + 12 * o) / 12);
+}
+
+function pluck(t, f, dur, g){
+  const ac = A.ctx;
+  const o1 = ac.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
+  const o2 = ac.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f * 2.01;
+  const g2 = ac.createGain(); g2.gain.value = 0.18;
+  const env = ac.createGain();
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(g, t + 0.006);
+  env.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  const bp = ac.createBiquadFilter(); bp.type = 'lowpass'; bp.frequency.value = 3600; bp.Q.value = 3;
+  o1.connect(env); o2.connect(g2); g2.connect(env);
+  env.connect(bp); bp.connect(A.music);
+  o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
+}
+
+function drum(t, type){
+  const ac = A.ctx;
+  if (type === 'kick'){
+    const o = ac.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(150, t);
+    o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+    o.connect(g); g.connect(A.music); o.start(t); o.stop(t + 0.2);
+  } else {
+    const src = ac.createBufferSource(); src.buffer = A.noiseShort || (A.noiseShort = noiseBuf(ac));
+    const hp = ac.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = type === 'ma' ? 1500 : 900;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.22, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+    src.connect(hp); hp.connect(g); g.connect(A.music);
+    src.start(t, Math.random(), 0.06);
+  }
+}
+
+function schedMusic(){
+  const ac = A.ctx; if (!ac) return;
+  const stepDur = 0.098;                       // 约 153 BPM 的十六分音符
+  while (A.nextNote < ac.currentTime + 0.25){
+    const s = A.stepIdx;
+    const bar = Math.floor(s / 16) % 4;
+    const pat = bar === 1 ? PAT_B : (bar === 3 ? PAT_C : PAT_A);
+    const noteIdx = pat[s % 16];
+    const t = A.nextNote;
+
+    // 琵琶：主音 + 偶尔高八度叠
+    pluck(t, noteFreq(noteIdx, 0), 0.30, 0.055);
+    if (s % 8 === 5) pluck(t, noteFreq(noteIdx + 2, 1), 0.18, 0.03);
+
+    // 鼓：马蹄（哒哒）+ 拍点
+    if (s % 4 === 0) drum(t, 'kick');
+    if (s % 8 === 2 || s % 8 === 3) drum(t, 'ma');
+
+    A.nextNote += stepDur;
+    A.stepIdx++;
+  }
+}
+
+function audioFrame(dt){
+  if (!A.ctx || !A.on) return;
+  const ac = A.ctx;
+  const th = Math.abs(C.throttle);
+  const rpm = 0.18 + th * 0.82;
+  const f = 52 + rpm * 165 + Math.min(60, Math.abs(car.vf) * 0.12);
+  A.eng1.frequency.setTargetAtTime(f, ac.currentTime, 0.06);
+  A.eng2.frequency.setTargetAtTime(f * 0.5, ac.currentTime, 0.06);
+  A.engFilter.frequency.setTargetAtTime(380 + rpm * 1500, ac.currentTime, 0.08);
+  A.engGain.gain.setTargetAtTime(0.015 + th * 0.075, ac.currentTime, 0.08);
+
+  const sl = Math.min(1, car.slip * 0.9);
+  A.slipGain.gain.setTargetAtTime(sl * (0.05 + 0.12 * Math.min(1, 0.3 + pitAt(car.x, car.y))), ac.currentTime, 0.05);
+  A.slipBP.frequency.setTargetAtTime(820 + sl * 900, ac.currentTime, 0.1);
+}
+
+/* ---------------- 控制：摇杆 ---------------- */
+const joyEl = document.getElementById('joy');
+const joyKnob = document.getElementById('joyKnob');
+const levEl = document.getElementById('lever');
+const levKnob = document.getElementById('levKnob');
+const JR = 58;           // 摇杆最大偏移（像素）
+
+let joyId = null, levId = null;
+const joyC = { x: 0, y: 0 };
+
+function joyRect(){ const r = joyEl.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }
+
+// 摇杆可以整片左侧区域按下去（不局限那个圆）
+window.addEventListener('pointerdown', e => {
+  const r = joyEl.getBoundingClientRect();
+  if (e.clientX < window.innerWidth * 0.5 && joyId === null && e.clientY > window.innerHeight * 0.25){
+    const c = joyRect();
+    joyC.x = c.cx; joyC.y = c.cy;
+    joyId = e.pointerId;
+    try { joyEl.setPointerCapture(e.pointerId); } catch(_){}
+    joyMove(e);
+  }
+}, { passive: false });
+
+function joyMove(e){
+  const dx = e.clientX - joyC.x, dy = e.clientY - joyC.y;
+  const d = Math.hypot(dx, dy) || 1;
+  const k = Math.min(1, d / JR);
+  const ox = dx / d * JR * k, oy = dy / d * JR * k;
+  joyKnob.style.transform = `translate(${ox}px,${oy}px)`;
+  C.steer = Math.max(-1, Math.min(1, (dx / JR))) * Math.min(1, k * 1.15);
+}
+
+window.addEventListener('pointermove', e => {
+  if (e.pointerId === joyId) joyMove(e);
+  if (e.pointerId === levId) levMove(e);
+}, { passive: false });
+
+function joyEnd(e){
+  if (e.pointerId === joyId){
+    joyId = null; C.steer = 0;
+    joyKnob.style.transform = 'translate(0,0)';
+  }
+  if (e.pointerId === levId){ levId = null; levReleased = true; }
+}
+window.addEventListener('pointerup', joyEnd);
+window.addEventListener('pointercancel', joyEnd);
+
+/* ---------------- 控制：拉杆（上油门/中刹/下倒车） ---------------- */
+let levReleased = true;      // 松手后弹簧回中
+const LS = 108;              // 拉杆最大行程（像素）
+
+function levMove(e){
+  const r = levEl.getBoundingClientRect();
+  const cy = r.top + r.height / 2;
+  let dy = cy - e.clientY;                 // 向上为正
+  dy = Math.max(-LS, Math.min(LS, dy));
+  levKnob.style.transform = `translate(0,${-dy}px)`;
+  applyLever(dy / LS);
+}
+function applyLever(v){                    // v: -1..1
+  const dead = 0.12;
+  if (Math.abs(v) < dead){
+    C.throttle = 0; C.brake = 1 - Math.abs(v) / dead;
+    levKnob.textContent = '刹';
+  } else if (v > 0){
+    C.throttle = (v - dead) / (1 - dead); C.brake = 0;
+    levKnob.textContent = '油';
+  } else {
+    C.throttle = (v + dead) / (1 - dead); C.brake = 0;
+    levKnob.textContent = '倒';
+  }
+}
+levEl.addEventListener('pointerdown', e => {
+  levId = e.pointerId; levReleased = false;
+  try { levEl.setPointerCapture(e.pointerId); } catch(_){}
+  levMove(e);
+  e.preventDefault();
+}, { passive: false });
+
+/* ---------------- 主循环 ---------------- */
+let last = performance.now(), accT = 0;
+
+function frame(t){
+  const dt = Math.min(0.05, (t - last) / 1000);
+  last = t;
+
+  // 松手后拉杆弹簧回中（这就是"拉的手感"）
+  if (levId === null && levReleased && (Math.abs(C.throttle) > 0.001 || C.brake < 0.999)){
+    const cur = C.brake > 0.5 ? 0 : C.throttle;
+    const nv = cur * Math.exp(-dt * 9);          // 指数回弹，像橡皮筋
+    applyLever(nv);
+    levKnob.style.transform = `translate(0,${-nv * LS}px)`;
+  }
+
+  if (S.running && !S.won){
+    accT += dt;
+    while (accT >= 1 / 120){ step(1 / 120); accT -= 1 / 120; }
+  } else if (S.won){
+    // 过关后车慢慢停住
+    car.vx *= 0.94; car.vy *= 0.94;
+    step(1 / 120);
+  }
+
+  audioFrame(dt);
+  render();
+  updateHud();
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- HUD ---------------- */
+function updateHud(){
+  const lv = LEVELS[S.lv];
+  document.getElementById('lvName').textContent = lv.name;
+  document.getElementById('lvHint').textContent = S.won ? '到了！' : lv.hint;
+  document.getElementById('stuckBar').style.width = Math.round(Math.min(1, car.stuck) * 100) + '%';
+  document.getElementById('slipBar').style.width = Math.round(Math.min(1, car.slip) * 100) + '%';
+}
+
+/* ---------------- 关卡流程 ---------------- */
+function loadLevel(i){
+  S.lv = (i + LEVELS.length) % LEVELS.length;
+  const lv = LEVELS[S.lv];
+  car.x = lv.start.x; car.y = lv.start.y; car.a = 0;
+  car.vx = car.vy = 0; car.slip = 0; car.stuck = 0; car.dirt = 0; car.vf = 0;
+  car.lastSign = 0; car.lastFlip = -9;
+  S.particles.length = 0; S.marks.length = 0;
+  S.cam.x = car.x; S.cam.y = car.y;
+  S.won = false; S.time = 0; S.impossibleShown = false;
+  C.throttle = 0; C.brake = 1; C.steer = 0;
+  joyKnob.style.transform = 'translate(0,0)';
+  levKnob.style.transform = 'translate(0,0)';
+  levKnob.textContent = '刹';
+}
+
+function celebrate(){
+  const lv = LEVELS[S.lv];
+  const key = 'lv' + S.lv;
+  if (!S.best[key] || S.time < S.best[key]){
+    S.best[key] = +S.time.toFixed(1);
+    localStorage.setItem('mud.best', JSON.stringify(S.best));
+  }
+  // 简单爆点：泥浆齐齐飞起
+  for (let i = 0; i < 40; i++){
+    const a = Math.random() * 6.2832, sp = 60 + Math.random() * 220;
+    S.particles.push({
+      x: car.x, y: car.y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+      z: 10 + Math.random() * 10, vz: 90 + Math.random() * 160,
+      life: 0.8 + Math.random(), t: 0, r: 3 + Math.random() * 4,
+    });
+  }
+  if (S.lv === 2){
+    document.getElementById('lvHint').textContent = '……你居然。好吧，是我把泥设浅了。';
+  } else {
+    document.getElementById('lvHint').textContent = `到了！用时 ${S.time.toFixed(1)} 秒`;
+  }
+}
+
+/* ---------------- 按钮 / 启动 ---------------- */
+document.getElementById('btnRetry').addEventListener('click', () => loadLevel(S.lv));
+document.getElementById('btnNext').addEventListener('click', () => loadLevel(S.lv + 1));
+document.getElementById('btnSound').addEventListener('click', e => {
+  A.on = !A.on;
+  if (A.master) A.master.gain.value = A.on ? 0.9 : 0;
+  e.target.textContent = A.on ? '音·开' : '音·关';
+});
+
+document.getElementById('btnStart').addEventListener('click', async () => {
+  document.getElementById('start').style.display = 'none';
+  audioInit();
+  if (A.ctx && A.ctx.state === 'suspended') await A.ctx.resume();
+  // 试着全屏 + 锁横屏（安卓 Chrome 有效，iOS 不支持）
+  try {
+    if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen();
+    if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+  } catch(_){}
+  S.running = true;
+});
+
+// 键盘也能玩（电脑上调试方便）
+const keys = {};
+window.addEventListener('keydown', e => {
+  keys[e.key.toLowerCase()] = true;
+  if (e.key.toLowerCase() === 'r') loadLevel(S.lv);
+  if (e.key.toLowerCase() === 'n') loadLevel(S.lv + 1);
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+setInterval(() => {
+  if (!S.running) return;
+  if (joyId !== null || levId !== null) return;
+  let st = 0, th = 0;
+  if (keys['a'] || keys['arrowleft']) st -= 1;
+  if (keys['d'] || keys['arrowright']) st += 1;
+  if (keys['w'] || keys['arrowup']) th += 1;
+  if (keys['s'] || keys['arrowdown']) th -= 1;
+  if (st || th){ C.steer = st; applyLever(th); levKnob.style.transform = `translate(0,${-th * LS}px)`; }
+}, 30);
+
+/* ---------------- 走起 ---------------- */
+loadLevel(0);
+requestAnimationFrame(frame);
+setTimeout(() => { resize(); }, 300);
+</script>
+</body>
+</html>
