@@ -156,6 +156,7 @@ const ctx = cvs.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 const TILT = 0.62;
 const CAR_R = 30;           // 车身碰撞半径（比镜头视觉小一圈，手感宽容）
+const ZOOM = 0.85;          // 视野缩放：越小看到越多
 const SPAWN_EVERY = 7;    // 生育者每 7 秒生一个攻击者
 const PEE_EVERY = 16;     // 默认：每 16 秒尿一个滑坑（关卡可覆盖）
 const CASTLE_EVERY = 30;  // 默认：每 30 秒出去建城堡（关卡可覆盖）
@@ -164,10 +165,12 @@ const MOUND_CAP = 2;      // 小山坡顶上最多站两个
 
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
-  W = window.innerWidth; H = window.innerHeight;
-  cvs.width = Math.floor(W * DPR); cvs.height = Math.floor(H * DPR);
-  cvs.style.width = W + 'px'; cvs.style.height = H + 'px';
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const CW = window.innerWidth, CH = window.innerHeight;
+  // 逻辑画布放大 1/ZOOM：同样的屏幕里能看到更多世界，同时车/人都显得小一点
+  W = CW / ZOOM; H = CH / ZOOM;
+  cvs.width = Math.floor(CW * DPR); cvs.height = Math.floor(CH * DPR);
+  cvs.style.width = CW + 'px'; cvs.style.height = CH + 'px';
+  ctx.setTransform(DPR*ZOOM, 0, 0, DPR*ZOOM, 0, 0);
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
@@ -223,7 +226,7 @@ const LEVELS = [
     sm:{ breeder:3, thrower:0 }, maxSm:8,
     smSpeed:196, buildTime:7.2, upgradeTime:12.5, castleEvery:30, peeEvery:20, par:60,
     rockInterval:2.4, rockDamage:2.0, rockRange:560, rockScatter:90, rockGrow:0.5,
-    dodge:{ d:160, s:0.18, m:1.02, p:0 },
+    dodge:{ d:160, s:0.18, m:1.02, p:0 }, music:'yujiao',
     sites:[ {x:1550,y:620}, {x:1950,y:1150} ],
     high:[ {x:1150,y:1270,rx:215,ry:150,h:34} ],
     puddles:[ {x:760,y:600,rx:95,ry:68} ],
@@ -241,7 +244,7 @@ const LEVELS = [
     sm:{ breeder:4, thrower:2 }, maxSm:12,
     smSpeed:200, buildTime:7, upgradeTime:12, castleEvery:28, peeEvery:19, par:95,
     rockInterval:2.1, rockDamage:2.3, rockRange:570, rockScatter:85, rockGrow:0.5,
-    dodge:{ d:170, s:0.22, m:1.02, p:0 },
+    dodge:{ d:170, s:0.22, m:1.02, p:0 }, music:'alpha',
     sites:[ {x:1220,y:430}, {x:1820,y:1280}, {x:2300,y:660} ],
     high:[ {x:900,y:1320,rx:225,ry:150,h:32}, {x:2020,y:470,rx:200,ry:145,h:30} ],
     puddles:[ {x:620,y:1150,rx:100,ry:72}, {x:1500,y:900,rx:95,ry:70} ],
@@ -260,7 +263,7 @@ const LEVELS = [
     sm:{ breeder:5, thrower:3 }, maxSm:15,
     smSpeed:204, buildTime:6.8, upgradeTime:11.5, castleEvery:26, peeEvery:18, par:105,
     rockInterval:1.9, rockDamage:2.6, rockRange:580, rockScatter:80, rockGrow:0.55,
-    dodge:{ d:180, s:0.26, m:1.03, p:0.03 },
+    dodge:{ d:180, s:0.26, m:1.03, p:0.03 }, music:'shimian',
     sites:[ {x:1350,y:430}, {x:2050,y:560}, {x:1500,y:1480}, {x:2420,y:1350} ],
     high:[ {x:800,y:1420,rx:230,ry:155,h:34}, {x:1900,y:1060,rx:210,ry:150,h:32} ],
     puddles:[ {x:700,y:650,rx:105,ry:75}, {x:1250,y:1180,rx:100,ry:75} ],
@@ -280,7 +283,7 @@ const LEVELS = [
     sm:{ breeder:5, thrower:4 }, maxSm:18,
     smSpeed:208, buildTime:6.6, upgradeTime:11, castleEvery:24, peeEvery:17, par:160,
     rockInterval:1.75, rockDamage:2.8, rockRange:590, rockScatter:78, rockGrow:0.55,
-    dodge:{ d:190, s:0.30, m:1.04, p:0.08 },
+    dodge:{ d:190, s:0.30, m:1.04, p:0.08 }, music:'yujiao',
     sites:[ {x:1280,y:420}, {x:1900,y:1320}, {x:2480,y:560}, {x:2320,y:1600} ],
     high:[ {x:850,y:1480,rx:230,ry:155,h:34}, {x:2550,y:1120,rx:210,ry:150,h:32} ],
     puddles:[ {x:700,y:700,rx:105,ry:75}, {x:1350,y:1120,rx:100,ry:75}, {x:2100,y:900,rx:100,ry:75} ],
@@ -300,7 +303,7 @@ const LEVELS = [
     sm:{ breeder:5, thrower:5 }, maxSm:20,
     smSpeed:212, buildTime:6.4, upgradeTime:10.5, castleEvery:22, peeEvery:16, par:230,
     rockInterval:1.65, rockDamage:3.0, rockRange:600, rockScatter:75, rockGrow:0.55,
-    dodge:{ d:200, s:0.34, m:1.05, p:0.14 },
+    dodge:{ d:200, s:0.34, m:1.05, p:0.14 }, music:'alpha',
     sites:[ {x:1300,y:420}, {x:1980,y:700}, {x:1650,y:1500}, {x:2550,y:1300}, {x:2800,y:600} ],
     high:[ {x:880,y:1540,rx:230,ry:155,h:34}, {x:2650,y:1700,rx:220,ry:150,h:32} ],
     puddles:[ {x:650,y:760,rx:105,ry:75}, {x:1250,y:1100,rx:100,ry:75}, {x:1900,y:1250,rx:100,ry:75}, {x:2300,y:800,rx:100,ry:75} ],
@@ -320,7 +323,7 @@ const LEVELS = [
     sm:{ breeder:6, thrower:6 }, maxSm:23,
     smSpeed:216, buildTime:6.2, upgradeTime:10, castleEvery:20, peeEvery:15, par:300,
     rockInterval:1.55, rockDamage:3.2, rockRange:610, rockScatter:72, rockGrow:0.6,
-    dodge:{ d:210, s:0.38, m:1.06, p:0.20 },
+    dodge:{ d:210, s:0.38, m:1.06, p:0.20 }, music:'shimian',
     sites:[ {x:1320,y:440}, {x:2000,y:660}, {x:1700,y:1540}, {x:2600,y:1300}, {x:2900,y:800} ],
     high:[ {x:900,y:1620,rx:235,ry:155,h:34}, {x:2700,y:1780,rx:225,ry:150,h:32} ],
     puddles:[ {x:660,y:820,rx:105,ry:75}, {x:1300,y:1160,rx:100,ry:75}, {x:1950,y:1340,rx:100,ry:75}, {x:2350,y:860,rx:100,ry:75} ],
@@ -340,7 +343,7 @@ const LEVELS = [
     sm:{ breeder:7, thrower:7 }, maxSm:26,
     smSpeed:220, buildTime:6, upgradeTime:9.5, castleEvery:18, peeEvery:14, par:400,
     rockInterval:1.45, rockDamage:3.3, rockRange:620, rockScatter:70, rockGrow:0.6,
-    dodge:{ d:220, s:0.42, m:1.07, p:0.26 },
+    dodge:{ d:220, s:0.42, m:1.07, p:0.26 }, music:'shimian',
     sites:[ {x:1340,y:460}, {x:2030,y:700}, {x:1730,y:1600}, {x:2650,y:1360}, {x:2980,y:820} ],
     high:[ {x:920,y:1700,rx:235,ry:155,h:34}, {x:2760,y:1860,rx:225,ry:150,h:32}, {x:3000,y:480,rx:200,ry:140,h:30} ],
     puddles:[ {x:680,y:860,rx:105,ry:75}, {x:1320,y:1200,rx:100,ry:75}, {x:1980,y:1380,rx:100,ry:75}, {x:2400,y:880,rx:100,ry:75}, {x:2920,y:1320,rx:100,ry:75} ],
@@ -360,7 +363,7 @@ const LEVELS = [
     sm:{ breeder:8, thrower:8 }, maxSm:28,
     smSpeed:224, buildTime:5.8, upgradeTime:9, castleEvery:16, peeEvery:13, par:420,
     rockInterval:1.35, rockDamage:3.5, rockRange:640, rockScatter:66, rockGrow:0.65,
-    dodge:{ d:230, s:0.46, m:1.08, p:0.32 },
+    dodge:{ d:230, s:0.46, m:1.08, p:0.32 }, music:'shimian',
     sites:[ {x:1380,y:480}, {x:2080,y:720}, {x:1780,y:1660}, {x:2720,y:1420}, {x:3060,y:860} ],
     high:[ {x:940,y:1780,rx:240,ry:160,h:34}, {x:2820,y:1940,rx:230,ry:150,h:32}, {x:3080,y:500,rx:205,ry:140,h:30} ],
     puddles:[ {x:700,y:900,rx:105,ry:75}, {x:1350,y:1240,rx:100,ry:75}, {x:2020,y:1460,rx:100,ry:75}, {x:2450,y:920,rx:100,ry:75}, {x:2950,y:1380,rx:100,ry:75} ],
@@ -435,6 +438,7 @@ function upgradeCastle(c){
 function loadLevel(i){
   S.lv = (i + LEVELS.length) % LEVELS.length;
   const L = LEVELS[S.lv];
+  setMusic(L.music || 'yujiao');
 
   car.x = L.start.x; car.y = L.start.y; car.a = 0; car.z = 0; car.mound = -1;
   car.vx = car.vy = car.vf = 0; car.slip = 0; car.dmg = 0; car.hurtFlash = 0;
@@ -1112,7 +1116,7 @@ function stepWorld(dt){
         o.hp -= dmgHits;
         o.shake = 1;
         S.shake = Math.max(S.shake, Math.min(1, 0.15 + hitV / 700));
-        sfx(o.hp <= 0 ? 'crash' : 'thud');
+        sfx(o.hp <= 0 ? 'shatter' : 'thud');
         burst(o.x + nx*o.r*0.6, o.y + ny*o.r*0.6, o.hp <= 0 ? 16 : 7,
               o.type === 'snowman' ? '#eef5fb' : '#a9763c', 90 + hitV * 0.3);
         if (o.hp <= 0){
@@ -1142,7 +1146,7 @@ function stepWorld(dt){
         const dmgHits = 1 + Math.floor(clamp((hitV - 140) / 80, 0, 4));
         c.hp -= dmgHits; c.shake = 1;
         S.shake = Math.max(S.shake, Math.min(1, 0.2 + hitV / 600));
-        sfx(c.hp <= 0 ? 'crash' : 'thud');
+        sfx(c.hp <= 0 ? (c.kind === 'house' ? 'shatter' : 'rubble') : 'thud');
         burst(c.x + nx*c.r*0.6, c.y + ny*c.r*0.6, c.hp <= 0 ? 20 : 9,
               c.hp <= 0 ? '#9b9281' : '#8d8577', 90 + hitV * 0.3);
         if (c.hp <= 0){
@@ -1178,7 +1182,7 @@ function stepWorld(dt){
         m.dead = true; S.killed++;
         releaseSlot(m); m.mound = -1; m.hideBy = null;
         car.vx *= 0.97; car.vy *= 0.97;
-        sfx('crash');
+        sfx('squash');
         const base = Math.atan2(dy, dx);
         for (let k = 0; k < 7; k++){
           const a2 = base + rnd(-0.9, 0.9);
@@ -1584,6 +1588,8 @@ function drawStickman(m){
   const inCastle = m.state === 'castle';
 
   ctx.save();
+  // 稍微缩小（0.86），让路更好看清
+  ctx.translate(sx, sy); ctx.scale(0.86, 0.86); ctx.translate(-sx, -sy);
   // 影子（跟着高度走，台上的人影落在台面）
   ctx.fillStyle = 'rgba(0,0,0,.28)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 12, 12*TILT, 0, 0, 6.2832); ctx.fill();
@@ -1953,7 +1959,7 @@ function crack(x, y, r, n){
 function drawCar(){
   const [sx, sy0] = proj(car.x, car.y);
   const sy = sy0 - car.z;
-  const SC = 1.22;
+  const SC = 1.05;
   const lift = 16;
 
   ctx.save();
@@ -2037,7 +2043,7 @@ function drawCar(){
    ============================================================ */
 const A = { ctx:null, on:true, ready:false, master:null, music:null,
             engGain:null, slipGain:null, eng1:null, eng2:null, engFilter:null,
-            nextNote:0, stepIdx:0, timer:null };
+            nextNote:0, stepIdx:0, timer:null, track:null, alphaBus:null, alphaTone:null };
 
 function noiseBuf(ac){
   const len = ac.sampleRate * 2;
@@ -2076,96 +2082,183 @@ function audioInit(){
   n.start();
 
   A.music = ac.createGain(); A.music.gain.value = 0.0; A.music.connect(A.master);
-  A.music.gain.linearRampToValueAtTime(0.10, ac.currentTime + 2.0);
+  A.music.gain.linearRampToValueAtTime(0.16, ac.currentTime + 2.0);
+
+  // 10Hz α波脉冲底噪（只有 alpha 曲目时发声）
+  A.alphaBus = ac.createGain(); A.alphaBus.gain.value = 0; A.alphaBus.connect(A.music);
+  A.alphaTone = ac.createGain(); A.alphaTone.gain.value = 0.018; A.alphaTone.connect(A.alphaBus);
+  const ao = ac.createOscillator(); ao.type = 'sine'; ao.frequency.value = 98;
+  ao.connect(A.alphaTone); ao.start();
+  const lfo = ac.createOscillator(); lfo.type = 'sine'; lfo.frequency.value = 10;
+  const lg = ac.createGain(); lg.gain.value = 0.016; lfo.connect(lg); lg.connect(A.alphaTone.gain); lfo.start();
 
   A.nextNote = ac.currentTime + 0.1; A.stepIdx = 0;
   A.timer = setInterval(schedMusic, 90);
   A.ready = true;
+  A.track = null;
+  setMusic(LEVELS[S.lv].music || 'yujiao');
 }
 
-const SC = [0, 3, 5, 7, 10];
-const PAT_A = [0, 0, 2, 3, 4, 3, 2, 0, 1, 2, 3, 4, 3, 2, 1, 0];
-const PAT_B = [0, 2, 4, 2, 3, 4, 3, 2, 1, 0, 2, 1, 0, 2, 4, 5];
-const PAT_C = [4, 3, 2, 3, 1, 2, 3, 4, 2, 1, 0, 1, 2, 3, 4, 5];
+/* ---- 三条可切换的纯音乐：渔樵问答 / 四面埋伏 / 阿尔法脑波 ---- */
+const PENTA = [0, 3, 5, 7, 10];
 
-function noteFreq(i, oct){
-  const k = i % SC.length, o = Math.floor(i / SC.length) + oct;
-  return 220 * Math.pow(2, (SC[k] + 12*o) / 12);
+function nf(i, oct){
+  const k = ((i % 5) + 5) % 5, o = Math.floor(i / 5) + (oct || 0);
+  return 196 * Math.pow(2, (PENTA[k] + 12*o) / 12);
 }
-function pluck(t, f, dur, g){
+function synthNote(t, f, dur, gain, o){
+  o = o || {};
   const ac = A.ctx;
-  const o1 = ac.createOscillator(); o1.type = 'triangle'; o1.frequency.value = f;
-  const o2 = ac.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = f*2.01;
-  const g2 = ac.createGain(); g2.gain.value = 0.18;
-  const env = ac.createGain();
-  env.gain.setValueAtTime(0, t);
-  env.gain.linearRampToValueAtTime(g, t + 0.006);
-  env.gain.exponentialRampToValueAtTime(0.0008, t + dur);
-  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3600; lp.Q.value = 3;
-  o1.connect(env); o2.connect(g2); g2.connect(env);
-  env.connect(lp); lp.connect(A.music);
-  o1.start(t); o2.start(t); o1.stop(t + dur + 0.05); o2.stop(t + dur + 0.05);
-}
-function drum(t, type){
-  const ac = A.ctx;
-  if (type === 'kick'){
-    const o = ac.createOscillator(); o.type = 'sine';
-    o.frequency.setValueAtTime(150, t);
-    o.frequency.exponentialRampToValueAtTime(48, t + 0.14);
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
-    o.connect(g); g.connect(A.music); o.start(t); o.stop(t + 0.2);
-  } else {
-    const src = ac.createBufferSource();
-    if (!A.noiseShort) A.noiseShort = noiseBuf(ac);
-    src.buffer = A.noiseShort;
-    const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = type === 'ma' ? 1500 : 900;
-    const g = ac.createGain();
-    g.gain.setValueAtTime(0.2, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-    src.connect(bp); bp.connect(g); g.connect(A.music);
-    src.start(t, Math.random(), 0.06);
+  const osc = ac.createOscillator();
+  osc.type = o.type || 'triangle';
+  osc.frequency.setValueAtTime(f, t);
+  if (o.slide) osc.frequency.exponentialRampToValueAtTime(o.slide, t + dur*0.9);
+  const g = ac.createGain();
+  const atk = o.attack || 0.008;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.linearRampToValueAtTime(gain, t + atk);
+  g.gain.exponentialRampToValueAtTime(0.0007, t + dur);
+  osc.connect(g);
+  if (o.lp){
+    const filt = ac.createBiquadFilter();
+    filt.type = 'lowpass'; filt.frequency.value = o.lp; filt.Q.value = o.q || 1;
+    g.connect(filt); filt.connect(A.music);
+  } else g.connect(A.music);
+  osc.start(t); osc.stop(t + dur + 0.05);
+  if (o.harm){
+    const o2 = ac.createOscillator(); o2.type = 'sine'; o2.frequency.value = f*2;
+    const g2 = ac.createGain();
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.linearRampToValueAtTime(gain*0.25, t + 0.02);
+    g2.gain.exponentialRampToValueAtTime(0.0006, t + dur*0.8);
+    o2.connect(g2); g2.connect(A.music); o2.start(t); o2.stop(t + dur + 0.05);
   }
 }
+function padNote(t, f, dur, gain){
+  const ac = A.ctx;
+  for (const det of [-4, 4]){
+    const o = ac.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.detune.value = det;
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gain, t + dur*0.35);
+    g.gain.linearRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(A.music); o.start(t); o.stop(t + dur + 0.05);
+  }
+}
+function kick(t, gain){
+  const ac = A.ctx;
+  const o = ac.createOscillator(); o.type = 'sine';
+  o.frequency.setValueAtTime(140, t);
+  o.frequency.exponentialRampToValueAtTime(45, t + 0.13);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+  o.connect(g); g.connect(A.music); o.start(t); o.stop(t + 0.2);
+}
+function hitNoise(t, dur, freq, gain){
+  const ac = A.ctx;
+  const src = ac.createBufferSource();
+  if (!A.noiseShort) A.noiseShort = noiseBuf(ac);
+  src.buffer = A.noiseShort;
+  const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = 1.2;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(gain, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(bp); bp.connect(g); g.connect(A.music);
+  src.start(t, Math.random(), dur + 0.05);
+}
+
+// 渔樵问答：慢、空、古琴/箭的留白
+const YJ_PAT = [0,-1,2,-1,4,-1,3,-1, 2,-1,0,-1,3,4,-1,-1];
+function stepYujiao(t){
+  const s = A.stepIdx, idx = YJ_PAT[s % 16];
+  if (idx >= 0){
+    const base = nf(idx, 0);
+    synthNote(t, base, 1.5, 0.07, {type:'triangle', lp:1000, q:2, harm:true, attack:0.02});
+    if (s % 16 === 0) synthNote(t, base/2, 1.9, 0.045, {type:'sine', lp:600, q:1});
+    if (s % 8 === 4) synthNote(t + 0.05, base*1.5, 0.9, 0.022, {type:'sine', lp:2000});
+  }
+  A.nextNote += 0.52; A.stepIdx++;
+}
+
+// 四面埋伏：快、琵琶轮指 + 战鼓
+const SM_PAT = [0,0,3,2, 0,3,4,3, 2,2,4,3, 2,0,-1,0];
+function stepShimian(t){
+  const s = A.stepIdx, idx = SM_PAT[s % 16];
+  if (idx >= 0){
+    const f = nf(idx, 1);
+    synthNote(t, f, 0.18, 0.045, {type:'sawtooth', lp:2400, q:3, attack:0.004});
+    synthNote(t + 0.035, f*1.5, 0.12, 0.02, {type:'triangle', lp:3000});
+  }
+  if (s % 8 === 0) kick(t, 0.34);
+  if (s % 8 === 4) kick(t, 0.22);
+  if (s % 4 === 2) hitNoise(t, 0.07, 1300, 0.09);
+  if (s % 16 === 8){
+    for (let k = 0; k < 4; k++) synthNote(t + k*0.03, nf(3 - k, 1), 0.22, 0.03, {type:'sawtooth', lp:2200});
+  }
+  A.nextNote += 0.135; A.stepIdx++;
+}
+
+// 阿尔法脑波：慢和声垫 + 稀疏铃声 + 10Hz 脉冲（audioInit 里的底噪）
+const AL_ROOTS = [0, 3, 4, 2];
+const AL_BELL = [2,-1,4,-1,3,-1,2,4];
+function stepAlpha(t){
+  const s = A.stepIdx;
+  if (s % 4 === 0){
+    const r = AL_ROOTS[Math.floor(s/4) % 4];
+    const f = nf(r, 0) / 2;
+    padNote(t, f, 4.3, 0.03);
+    padNote(t, f*1.5, 4.3, 0.017);
+  }
+  const b = AL_BELL[s % 8];
+  if (b >= 0) synthNote(t + 0.2, nf(b, 2), 1.6, 0.026, {type:'sine', lp:2600, attack:0.02});
+  if (s % 8 === 3) synthNote(t, nf(4, 3), 2.2, 0.012, {type:'sine'});
+  A.nextNote += 0.95; A.stepIdx++;
+}
+
 function schedMusic(){
   const ac = A.ctx; if (!ac) return;
-  const stepDur = 0.098;
   while (A.nextNote < ac.currentTime + 0.25){
-    const s = A.stepIdx;
-    const bar = Math.floor(s / 16) % 4;
-    const pat = bar === 1 ? PAT_B : (bar === 3 ? PAT_C : PAT_A);
-    const noteIdx = pat[s % 16];
     const t = A.nextNote;
-    pluck(t, noteFreq(noteIdx, 0), 0.30, 0.05);
-    if (s % 8 === 5) pluck(t, noteFreq(noteIdx + 2, 1), 0.18, 0.028);
-    if (s % 4 === 0) drum(t, 'kick');
-    if (s % 8 === 2 || s % 8 === 3) drum(t, 'ma');
-    A.nextNote += stepDur;
-    A.stepIdx++;
+    if (A.track === 'shimian') stepShimian(t);
+    else if (A.track === 'alpha') stepAlpha(t);
+    else stepYujiao(t);
   }
+}
+
+function setMusic(track){
+  if (!A.ctx){ A.track = track; return; }
+  if (A.track === track) return;
+  A.track = track;
+  A.nextNote = A.ctx.currentTime + 0.15;
+  A.stepIdx = 0;
+  if (A.alphaBus) A.alphaBus.gain.setTargetAtTime(track === 'alpha' ? 1 : 0, A.ctx.currentTime, 0.5);
 }
 
 function sfx(kind){
   if (!A.ctx || !A.on) return;
   const ac = A.ctx, t = ac.currentTime;
-  const noise = (dur, freq, q, gain) => {
+  const noise = (dur, freq, q, gain, at) => {
+    const tt = t + (at || 0);
     const src = ac.createBufferSource();
     if (!A.noiseLong) A.noiseLong = noiseBuf(ac);
     src.buffer = A.noiseLong;
     const bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = freq; bp.Q.value = q;
     const g = ac.createGain();
-    g.gain.setValueAtTime(gain, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    g.gain.setValueAtTime(gain, tt);
+    g.gain.exponentialRampToValueAtTime(0.001, tt + dur);
     src.connect(bp); bp.connect(g); g.connect(A.master);
-    src.start(t, Math.random(), dur + 0.05);
+    src.start(tt, Math.random(), dur + 0.05);
   };
-  const tone = (f0, f1, dur, gain, type) => {
+  const tone = (f0, f1, dur, gain, type, at) => {
+    const tt = t + (at || 0);
     const o = ac.createOscillator(); o.type = type || 'sine';
-    o.frequency.setValueAtTime(f0, t);
-    if (f1) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    o.frequency.setValueAtTime(f0, tt);
+    if (f1) o.frequency.exponentialRampToValueAtTime(f1, tt + dur);
     const g = ac.createGain();
-    g.gain.setValueAtTime(gain, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(A.master); o.start(t); o.stop(t + dur + 0.02);
+    g.gain.setValueAtTime(gain, tt);
+    g.gain.exponentialRampToValueAtTime(0.001, tt + dur);
+    o.connect(g); g.connect(A.master); o.start(tt); o.stop(tt + dur + 0.02);
   };
   switch (kind){
     case 'thud':    tone(150, 70, 0.12, 0.34); noise(0.10, 500, 1.2, 0.20); break;
@@ -2179,6 +2272,23 @@ function sfx(kind){
     case 'flee':    tone(380, 620, 0.16, 0.10, 'triangle'); break;
     case 'climb':   noise(0.18, 420, 1.0, 0.16); tone(170, 90, 0.16, 0.16); break;
     case 'fence':   noise(0.16, 260, 0.9, 0.22); tone(140, 70, 0.14, 0.20); break;
+    case 'shatter':
+      noise(0.30, 1500, 0.7, 0.30);
+      noise(0.20, 3200, 1.1, 0.16, 0.02);
+      noise(0.24, 620, 0.9, 0.20, 0.04);
+      tone(150, 55, 0.26, 0.26, 'sine');
+      for (let k = 0; k < 3; k++) noise(0.06, 1900 + k*500, 2.2, 0.10, 0.06 + k*0.035);
+      break;
+    case 'rubble':
+      noise(0.38, 420, 0.8, 0.32);
+      noise(0.26, 1100, 0.9, 0.20, 0.04);
+      tone(95, 45, 0.36, 0.32);
+      for (let k = 0; k < 4; k++) noise(0.07, 480 + k*340, 1.6, 0.12, 0.05 + k*0.04);
+      break;
+    case 'squash':
+      tone(520, 150, 0.09, 0.12, 'square');
+      noise(0.06, 1100, 1.5, 0.09);
+      break;
   }
 }
 
@@ -2191,9 +2301,9 @@ function audioFrame(dt){
   A.eng1.frequency.setTargetAtTime(f, ac.currentTime, 0.06);
   A.eng2.frequency.setTargetAtTime(f*0.5, ac.currentTime, 0.06);
   A.engFilter.frequency.setTargetAtTime(380 + rpm*1500, ac.currentTime, 0.08);
-  A.engGain.gain.setTargetAtTime((A.on ? 1 : 0) * (0.015 + th*0.07), ac.currentTime, 0.08);
+  A.engGain.gain.setTargetAtTime((A.on ? 1 : 0) * (0.006 + th*0.03), ac.currentTime, 0.08);
   const sl = Math.min(1, car.slip*0.9);
-  A.slipGain.gain.setTargetAtTime((A.on ? 1 : 0) * sl * 0.08, ac.currentTime, 0.05);
+  A.slipGain.gain.setTargetAtTime((A.on ? 1 : 0) * sl * 0.04, ac.currentTime, 0.05);
   A.slipBP.frequency.setTargetAtTime(820 + sl*900, ac.currentTime, 0.1);
 }
 
