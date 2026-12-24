@@ -18,10 +18,14 @@
   #hud button{background:rgba(20,15,10,.66);border:1px solid #5a4a30;color:#e0cf9f;border-radius:18px;
     padding:6px 12px;font-family:inherit;font-size:12px;letter-spacing:.08em}
   #hud button:active{background:rgba(201,162,39,.2)}
-  #hud .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:10px;color:#c3b494;font-size:11px}
-  #hud .strip i{display:block;width:110px;height:7px;border:1px solid #5a4a30;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.45)}
+  #hud .strip{position:absolute;left:50%;transform:translateX(-50%);bottom:14px;display:flex;align-items:center;gap:8px;color:#c3b494;font-size:11px}
+  #hud .strip i{display:block;width:90px;height:7px;border:1px solid #5a4a30;border-radius:4px;overflow:hidden;background:rgba(0,0,0,.45)}
   #hud .strip i em{display:block;height:100%;width:0;background:linear-gradient(90deg,#8a5a2b,#d99b45)}
   #hud .strip i.dmg em{background:linear-gradient(90deg,#a33,#e65454)}
+  #hud .strip b{color:#f2c14e;font-weight:400}
+  #hud .stuck{position:absolute;left:50%;transform:translateX(-50%);bottom:46px;color:#ff7a5c;font-size:13px;
+    letter-spacing:.1em;text-shadow:0 1px 4px #000;display:none;animation:pulse .7s infinite}
+  @keyframes pulse{0%,100%{opacity:.55}50%{opacity:1}}
 
   #joy{position:fixed;left:5vw;bottom:7vh;width:150px;height:150px;border-radius:50%;
         background:radial-gradient(circle at 50% 50%, rgba(255,255,255,.07), rgba(255,255,255,.02) 60%, transparent 70%);
@@ -50,7 +54,7 @@
     gap:12px;text-align:center;padding:18px}
   #start{background:radial-gradient(circle at 50% 40%, #2a1d12, #110b07 70%)}
   #start h1{font-size:30px;letter-spacing:.3em;margin:0;color:#f2c14e;font-weight:400;text-indent:.3em}
-  #start p{margin:0;color:#b7a382;font-size:13px;line-height:1.9;max-width:520px}
+  #start p{margin:0;color:#b7a382;font-size:13px;line-height:1.85;max-width:560px}
   #start button{margin-top:6px;background:#f2c14e;border:0;color:#20160c;border-radius:26px;padding:13px 34px;
     font-family:inherit;font-size:15px;letter-spacing:.2em}
   #portrait{background:#110b07;display:none;align-items:center;justify-content:center;z-index:50}
@@ -83,10 +87,12 @@
     <button id="btnSound">音·开</button>
   </div>
   <div class="strip">
-    <span>火柴人</span><span id="smLeft">0/0</span>
+    <span>剩余</span><b id="smLeft">0</b>
+    <span>生育者</span><b id="brLeft">0</b>
     <span>战损</span><i class="dmg"><em id="dmgBar"></em></i><span id="dmgTxt">0%</span>
     <span id="timeTxt">0s</span>
   </div>
+  <div class="stuck" id="stuckMsg">陷住了</div>
 </div>
 
 <div id="joyLbl">方向</div>
@@ -101,9 +107,13 @@
 
 <div id="start">
   <h1>撞 散</h1>
-  <p>红色卡丁车冲进村子。把火柴人全部撞散架——<br>
-     有的躲在雪人后面，有的缩在箱子里；他们会盖房子、砌城堡，朝你扔石头。<br>
-     坑是打滑的，撞得越狠战损越高，战损越低评分越高。<br>
+  <p>红色卡丁车冲进村子，把火柴人全部撞散架。<br>
+     光手的是「生育者」：跑得灵活，每 7 秒生一个攻击者（没有上限，越生越多），隔十几秒尿一个深色滑坑，隔二三十秒去砌一座房子。<br>
+     房子不限量：所有人（生育者、攻击者）有房就住，房里站 1 个就能扔石头；住一阵房子会变城堡，更抗撞。<br>
+     攻击者不会生，只会砌房、住房、扔石头；没房时就在外面跑，或蹲坡顶（坡顶只站两个）。<br>
+     生育者没房时也会钻雪人/小箱子，快生了会自己钻出来；雪人/盒子撞碎也能把人放出来。<br>
+     撞得越快拆房拆城越狠；撞篱笆／铁栅会反弹；小山坡能开上去，爬坡掉速。<br>
+     评分看战损 + 用时；被围住前后都动不了、还在挨打 6 秒 → 四面楚歌，判负。<br>
      左摇杆给方向（只认车头前 180°）· 右拉杆：上油门／中空挡／下倒车</p>
   <button id="btnStart">开 始</button>
 </div>
@@ -116,7 +126,7 @@
     <div class="rows">
       <div><span>战损度</span>　<b id="rDmg">0%</b></div>
       <div><span>用时</span>　<b id="rTime">0s</b></div>
-      <div><span>撞碎火柴人</span>　<b id="rKill">0</b></div>
+      <div><span>撞散火柴人</span>　<b id="rKill">0</b></div>
     </div>
     <div class="bts">
       <button id="rRetry">再来一次</button>
@@ -135,13 +145,19 @@
 
 <script>
 /* ============================================================
-   撞散 · 单文件小游戏
-   世界平面 x 右 / y 下，视角是后俯视：画时把 y 压扁 TILT 倍
+   撞散 v5 · 单文件小游戏
+   世界平面 x 右 / y 下，后俯视：画时把 y 压扁 TILT 倍
+   高度 z 用屏幕像素表示，直接往上抬
    ============================================================ */
 const cvs = document.getElementById('stage');
 const ctx = cvs.getContext('2d');
 let W = 0, H = 0, DPR = 1;
 const TILT = 0.62;
+const SPAWN_EVERY = 7;    // 生育者每 7 秒生一个攻击者
+const PEE_EVERY = 16;     // 默认：每 16 秒尿一个滑坑（关卡可覆盖）
+const CASTLE_EVERY = 30;  // 默认：每 30 秒出去建城堡（关卡可覆盖）
+const PUDDLE_MAX = 46;
+const MOUND_CAP = 2;      // 小山坡顶上最多站两个
 
 function resize(){
   DPR = Math.min(window.devicePixelRatio || 1, 2);
@@ -155,102 +171,215 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 200));
 resize();
 
 /* ============================================================
-   关卡：三个场景，一个比一个忙
+   场景
    ============================================================ */
 const SCENES = {
   snow: {
     sky1:'#1b2733', sky2:'#3a4d61', g1:'#dfe8f1', g2:'#cbd8e4', g3:'#b6c6d6',
-    dot1:'rgba(140,160,182,.35)', dot2:'rgba(255,255,255,.75)',
-    trap:'#8fc7e8', trapEdge:'#e8f6ff', name:'雪地',
+    dot1:'rgba(140,160,182,.35)', dot2:'rgba(255,255,255,.75)', name:'雪地',
+    moundSide:'#9fb3c6', moundTop:'#e8f1f9', pud:'#241d16', pudEdge:'rgba(190,215,235,.55)',
+    fence:'wood', wood:'#7a5732', woodDark:'#5f4426', iron:'#535b66',
   },
   grass: {
     sky1:'#1d2a16', sky2:'#4a6a35', g1:'#5c7a3e', g2:'#4f6b35', g3:'#40582c',
-    dot1:'rgba(40,60,25,.35)', dot2:'rgba(160,190,110,.35)',
-    trap:'#7b6a3a', trapEdge:'#c9b37a', name:'草地',
+    dot1:'rgba(40,60,25,.35)', dot2:'rgba(160,190,110,.35)', name:'草地',
+    moundSide:'#3e562a', moundTop:'#6e8c4a', pud:'#241b10', pudEdge:'rgba(190,205,150,.4)',
+    fence:'wood', wood:'#7a5732', woodDark:'#5f4426', iron:'#535b66',
   },
   mud: {
     sky1:'#241a12', sky2:'#3a2a1c', g1:'#6b4f30', g2:'#7d5c37', g3:'#5d4426',
-    dot1:'rgba(60,42,24,.35)', dot2:'rgba(150,116,70,.22)',
-    trap:'#4a2e17', trapEdge:'#8a5f30', name:'泥地',
+    dot1:'rgba(60,42,24,.35)', dot2:'rgba(150,116,70,.22)', name:'泥地',
+    moundSide:'#45321e', moundTop:'#7a5b36', pud:'#1a120b', pudEdge:'rgba(200,160,100,.35)',
+    fence:'iron', wood:'#7a5732', woodDark:'#5f4426', iron:'#535b66',
+  },
+  dusk: {
+    sky1:'#2a1620', sky2:'#7a3b2a', g1:'#7a4a2c', g2:'#6a3f26', g3:'#55301d',
+    dot1:'rgba(60,30,15,.35)', dot2:'rgba(240,170,90,.28)', name:'黄昏',
+    moundSide:'#4a3320', moundTop:'#8a6a3e', pud:'#1f140d', pudEdge:'rgba(240,180,110,.4)',
+    fence:'wood', wood:'#7a5732', woodDark:'#5f4426', iron:'#535b66',
+  },
+  night: {
+    sky1:'#0b1220', sky2:'#1a2a44', g1:'#232f3f', g2:'#1d2735', g3:'#16202b',
+    dot1:'rgba(10,15,25,.5)', dot2:'rgba(120,150,200,.25)', name:'夜色',
+    moundSide:'#1c2838', moundTop:'#34485d', pud:'#0c0e14', pudEdge:'rgba(130,170,230,.4)',
+    fence:'iron', wood:'#7a5732', woodDark:'#5f4426', iron:'#535b66',
   },
 };
 
+/* ============================================================
+   关卡：八关，一个比一个忙
+   地形确实加大了，四周一圈是有实体碰撞的篱笆 / 铁栅栏
+   ============================================================ */
 const LEVELS = [
   {
     name:'第 1 关 · 雪原村口',
-    hint:'八个火柴人，两个在盖房。慢慢练手，撞散为止',
+    hint:'3 个光手生育者，0 个攻击者。别让它们生出太多',
     scene:'snow',
-    bounds:{ x0:0, x1:1900, y0:0, y1:1300 },
-    start:{ x:260, y:650 },
-    sm:{ hitter:5, builder:2, hider:1 },
-    smSpeed:62, hitDamage:1.4,
-    buildTime:14, rockInterval:2.6, rockDamage:2.2, rockGrow:0.5, maxStage:1, rockScatter:80,
+    bounds:{ x0:0, x1:2400, y0:0, y1:1650 },
+    start:{ x:300, y:860 },
+    sm:{ breeder:3, thrower:0 }, maxSm:8,
+    smSpeed:230, buildTime:8, upgradeTime:14, castleEvery:40, peeEvery:20, par:60,
+    rockInterval:2.4, rockDamage:2.0, rockRange:560, rockScatter:90, rockGrow:0.5,
+    dodge:{ d:170, s:0.24, m:1.03, p:0 },
+    sites:[ {x:1550,y:620}, {x:1950,y:1150} ],
+    high:[ {x:1150,y:1270,rx:215,ry:150,h:34} ],
+    puddles:[ {x:760,y:600,rx:95,ry:68} ],
     obstacles:[
-      { type:'crate', x:760, y:520 }, { type:'crate', x:820, y:560 },
-      { type:'stack', x:900, y:520 },
-      { type:'snowman', x:1120, y:700 },
-      { type:'snowman', x:1480, y:460 },
-      { type:'crate', x:1640, y:820 },
+      { type:'crate', x:700, y:500 }, { type:'crate', x:770, y:545 }, { type:'stack', x:900, y:560 },
+      { type:'snowman', x:1250, y:560 }, { type:'snowman', x:1700, y:920 },
     ],
-    hiders:[ { kind:'behind', ref:3 }, { kind:'crate', ref:0 } ],
-    traps:[ { x:1020, y:900, rx:170, ry:120 }, { x:520, y:380, rx:140, ry:100 } ],
-    sites:[ { x:1380, y:980 }, { x:1040, y:300 } ],
   },
   {
     name:'第 2 关 · 草场工地',
-    hint:'十四个，房子盖得快。箱子要撞两三下才开',
+    hint:'4 生育 + 2 攻击开始。小心它们躲雪人/箱子，还会砌房子',
     scene:'grass',
-    bounds:{ x0:0, x1:2200, y0:0, y1:1500 },
-    start:{ x:260, y:750 },
-    sm:{ hitter:8, builder:4, hider:2 },
-    smSpeed:76, hitDamage:1.8,
-    buildTime:9.5, rockInterval:1.9, rockDamage:2.8, rockGrow:0.6, maxStage:2, rockScatter:70,
+    bounds:{ x0:0, x1:2600, y0:0, y1:1750 },
+    start:{ x:300, y:900 },
+    sm:{ breeder:4, thrower:2 }, maxSm:12,
+    smSpeed:236, buildTime:7.5, upgradeTime:13.5, castleEvery:38, peeEvery:19, par:95,
+    rockInterval:2.1, rockDamage:2.3, rockRange:570, rockScatter:85, rockGrow:0.5,
+    dodge:{ d:185, s:0.30, m:1.04, p:0 },
+    sites:[ {x:1220,y:430}, {x:1820,y:1280}, {x:2300,y:660} ],
+    high:[ {x:900,y:1320,rx:225,ry:150,h:32}, {x:2020,y:470,rx:200,ry:145,h:30} ],
+    puddles:[ {x:620,y:1150,rx:100,ry:72}, {x:1500,y:900,rx:95,ry:70} ],
     obstacles:[
-      { type:'crate', x:640, y:600 }, { type:'stack', x:760, y:700 },
-      { type:'crate', x:900, y:560 }, { type:'stack', x:1040, y:840 },
-      { type:'snowman', x:1180, y:620 }, { type:'snowman', x:1620, y:980 },
-      { type:'crate', x:1420, y:460 }, { type:'stack', x:1780, y:620 },
-      { type:'crate', x:1900, y:1120 }, { type:'snowman', x:1180, y:1180 },
+      { type:'crate', x:640, y:620 }, { type:'stack', x:780, y:730 }, { type:'snowman', x:980, y:540 },
+      { type:'crate', x:1460, y:610 }, { type:'stack', x:1720, y:900 }, { type:'snowman', x:2160, y:1080 },
+      { type:'crate', x:2300, y:1400 },
     ],
-    hiders:[ { kind:'behind', ref:4 }, { kind:'behind', ref:5 }, { kind:'crate', ref:3 }, { kind:'crate', ref:8 } ],
-    traps:[ { x:560, y:1000, rx:190, ry:130 }, { x:1300, y:840, rx:210, ry:150 },
-            { x:1560, y:520, rx:170, ry:120 }, { x:1980, y:860, rx:180, ry:130 } ],
-    sites:[ { x:1300, y:380 }, { x:1720, y:1240 }, { x:960, y:1240 } ],
   },
   {
     name:'第 3 关 · 泥地堡垒',
-    hint:'二十个，六秒起一座房。战损能低到十我都服你',
+    hint:'5 生育 + 3 攻击。先砌房、住一阵才变城堡；快塌了它们就跳',
     scene:'mud',
-    bounds:{ x0:0, x1:2500, y0:0, y1:1700 },
-    start:{ x:280, y:850 },
-    sm:{ hitter:12, builder:6, hider:2 },
-    smSpeed:86, hitDamage:2.2,
-    buildTime:6.5, rockInterval:1.4, rockDamage:3.4, rockGrow:0.7, maxStage:2, rockScatter:60,
+    bounds:{ x0:0, x1:2800, y0:0, y1:1850 },
+    start:{ x:320, y:950 },
+    sm:{ breeder:5, thrower:3 }, maxSm:15,
+    smSpeed:240, buildTime:7.2, upgradeTime:13, castleEvery:36, peeEvery:18, par:105,
+    rockInterval:1.9, rockDamage:2.6, rockRange:580, rockScatter:80, rockGrow:0.55,
+    dodge:{ d:200, s:0.38, m:1.05, p:0.06 },
+    sites:[ {x:1350,y:430}, {x:2050,y:560}, {x:1500,y:1480}, {x:2420,y:1350} ],
+    high:[ {x:800,y:1420,rx:230,ry:155,h:34}, {x:1900,y:1060,rx:210,ry:150,h:32} ],
+    puddles:[ {x:700,y:650,rx:105,ry:75}, {x:1250,y:1180,rx:100,ry:75} ],
     obstacles:[
-      { type:'stack', x:700, y:600 }, { type:'stack', x:860, y:980 },
-      { type:'crate', x:1080, y:720 }, { type:'snowman', x:1200, y:1160 },
-      { type:'stack', x:1340, y:520 }, { type:'crate', x:1560, y:880 },
-      { type:'snowman', x:1720, y:520 }, { type:'stack', x:1880, y:1160 },
-      { type:'crate', x:2060, y:700 }, { type:'stack', x:2220, y:1040 },
+      { type:'stack', x:700, y:600 }, { type:'stack', x:860, y:980 }, { type:'crate', x:1080, y:700 },
+      { type:'snowman', x:1200, y:1160 }, { type:'stack', x:1340, y:520 }, { type:'crate', x:1560, y:880 },
+      { type:'snowman', x:1720, y:520 }, { type:'stack', x:1860, y:1280 }, { type:'crate', x:2100, y:700 },
+      { type:'stack', x:2240, y:1060 },
     ],
-    hiders:[ { kind:'behind', ref:3 }, { kind:'behind', ref:6 }, { kind:'crate', ref:2 }, { kind:'crate', ref:8 } ],
-    traps:[ { x:620, y:1200, rx:220, ry:150 }, { x:1120, y:460, rx:210, ry:140 },
-            { x:1480, y:1180, rx:240, ry:170 }, { x:1820, y:780, rx:220, ry:150 },
-            { x:2180, y:520, rx:200, ry:140 } ],
-    sites:[ { x:1450, y:330 }, { x:1980, y:1420 }, { x:1160, y:1420 }, { x:2320, y:820 } ],
+  },
+  {
+    name:'第 4 关 · 黄昏牧场',
+    hint:'5 生育 + 4 攻击。两个小山坡能开上去，坡顶只站两个',
+    scene:'dusk',
+    bounds:{ x0:0, x1:2900, y0:0, y1:1900 },
+    start:{ x:320, y:1000 },
+    sm:{ breeder:5, thrower:4 }, maxSm:18,
+    smSpeed:244, buildTime:7, upgradeTime:12.5, castleEvery:34, peeEvery:17, par:160,
+    rockInterval:1.75, rockDamage:2.8, rockRange:590, rockScatter:78, rockGrow:0.55,
+    dodge:{ d:215, s:0.45, m:1.06, p:0.16 },
+    sites:[ {x:1280,y:420}, {x:1900,y:1320}, {x:2480,y:560}, {x:2320,y:1600} ],
+    high:[ {x:850,y:1480,rx:230,ry:155,h:34}, {x:2550,y:1120,rx:210,ry:150,h:32} ],
+    puddles:[ {x:700,y:700,rx:105,ry:75}, {x:1350,y:1120,rx:100,ry:75}, {x:2100,y:900,rx:100,ry:75} ],
+    obstacles:[
+      { type:'crate', x:660, y:560 }, { type:'stack', x:800, y:700 }, { type:'snowman', x:1000, y:520 },
+      { type:'stack', x:1200, y:760 }, { type:'crate', x:1460, y:600 }, { type:'snowman', x:1700, y:1080 },
+      { type:'stack', x:1980, y:700 }, { type:'crate', x:2200, y:1300 }, { type:'snowman', x:2500, y:1450 },
+      { type:'stack', x:2650, y:840 },
+    ],
+  },
+  {
+    name:'第 5 关 · 夜袭河滩',
+    hint:'5 生育 + 5 攻击。滑坑会越尿越多，别在深色水坑里缠斗',
+    scene:'night',
+    bounds:{ x0:0, x1:3050, y0:0, y1:2000 },
+    start:{ x:340, y:1050 },
+    sm:{ breeder:5, thrower:5 }, maxSm:20,
+    smSpeed:248, buildTime:6.6, upgradeTime:12, castleEvery:32, peeEvery:16, par:230,
+    rockInterval:1.65, rockDamage:3.0, rockRange:600, rockScatter:75, rockGrow:0.55,
+    dodge:{ d:230, s:0.52, m:1.075, p:0.26 },
+    sites:[ {x:1300,y:420}, {x:1980,y:700}, {x:1650,y:1500}, {x:2550,y:1300}, {x:2800,y:600} ],
+    high:[ {x:880,y:1540,rx:230,ry:155,h:34}, {x:2650,y:1700,rx:220,ry:150,h:32} ],
+    puddles:[ {x:650,y:760,rx:105,ry:75}, {x:1250,y:1100,rx:100,ry:75}, {x:1900,y:1250,rx:100,ry:75}, {x:2300,y:800,rx:100,ry:75} ],
+    obstacles:[
+      { type:'crate', x:680, y:560 }, { type:'stack', x:840, y:720 }, { type:'snowman', x:1050, y:540 },
+      { type:'crate', x:1250, y:720 }, { type:'stack', x:1480, y:600 }, { type:'snowman', x:1750, y:1120 },
+      { type:'crate', x:2050, y:520 }, { type:'stack', x:2240, y:900 }, { type:'snowman', x:2400, y:1500 },
+      { type:'crate', x:2750, y:1200 }, { type:'stack', x:2880, y:900 },
+    ],
+  },
+  {
+    name:'第 6 关 · 雪岭石城',
+    hint:'6 生育 + 6 攻击。别给它们时间起城，先掐生育者',
+    scene:'snow',
+    bounds:{ x0:0, x1:3200, y0:0, y1:2100 },
+    start:{ x:340, y:1100 },
+    sm:{ breeder:6, thrower:6 }, maxSm:23,
+    smSpeed:252, buildTime:6.2, upgradeTime:11.5, castleEvery:30, peeEvery:15, par:300,
+    rockInterval:1.55, rockDamage:3.2, rockRange:610, rockScatter:72, rockGrow:0.6,
+    dodge:{ d:240, s:0.58, m:1.09, p:0.36 },
+    sites:[ {x:1320,y:440}, {x:2000,y:660}, {x:1700,y:1540}, {x:2600,y:1300}, {x:2900,y:800} ],
+    high:[ {x:900,y:1620,rx:235,ry:155,h:34}, {x:2700,y:1780,rx:225,ry:150,h:32} ],
+    puddles:[ {x:660,y:820,rx:105,ry:75}, {x:1300,y:1160,rx:100,ry:75}, {x:1950,y:1340,rx:100,ry:75}, {x:2350,y:860,rx:100,ry:75} ],
+    obstacles:[
+      { type:'crate', x:680, y:600 }, { type:'stack', x:840, y:760 }, { type:'snowman', x:1050, y:560 },
+      { type:'crate', x:1260, y:760 }, { type:'stack', x:1500, y:620 }, { type:'snowman', x:1760, y:1140 },
+      { type:'crate', x:2060, y:540 }, { type:'stack', x:2260, y:920 }, { type:'snowman', x:2420, y:1520 },
+      { type:'crate', x:2770, y:1220 }, { type:'stack', x:3060, y:1000 },
+    ],
+  },
+  {
+    name:'第 7 关 · 毒沼围城',
+    hint:'7 生育 + 7 攻击。铁栅会把你弹回来；坡顶只站两个，冲上去逼它们跳',
+    scene:'mud',
+    bounds:{ x0:0, x1:3350, y0:0, y1:2200 },
+    start:{ x:350, y:1150 },
+    sm:{ breeder:7, thrower:7 }, maxSm:26,
+    smSpeed:256, buildTime:5.8, upgradeTime:11, castleEvery:28, peeEvery:14, par:400,
+    rockInterval:1.45, rockDamage:3.3, rockRange:620, rockScatter:70, rockGrow:0.6,
+    dodge:{ d:250, s:0.64, m:1.10, p:0.45 },
+    sites:[ {x:1340,y:460}, {x:2030,y:700}, {x:1730,y:1600}, {x:2650,y:1360}, {x:2980,y:820} ],
+    high:[ {x:920,y:1700,rx:235,ry:155,h:34}, {x:2760,y:1860,rx:225,ry:150,h:32}, {x:3000,y:480,rx:200,ry:140,h:30} ],
+    puddles:[ {x:680,y:860,rx:105,ry:75}, {x:1320,y:1200,rx:100,ry:75}, {x:1980,y:1380,rx:100,ry:75}, {x:2400,y:880,rx:100,ry:75}, {x:2920,y:1320,rx:100,ry:75} ],
+    obstacles:[
+      { type:'crate', x:700, y:620 }, { type:'stack', x:860, y:780 }, { type:'snowman', x:1070, y:580 },
+      { type:'crate', x:1280, y:780 }, { type:'stack', x:1520, y:640 }, { type:'snowman', x:1780, y:1160 },
+      { type:'crate', x:2080, y:560 }, { type:'stack', x:2280, y:940 }, { type:'snowman', x:2440, y:1540 },
+      { type:'crate', x:2800, y:1240 }, { type:'stack', x:3080, y:1020 },
+    ],
+  },
+  {
+    name:'第 8 关 · 铁栅决战',
+    hint:'8 生育 + 8 攻击，生个没完。先杀光手，再拆城，最后清场',
+    scene:'night',
+    bounds:{ x0:0, x1:3500, y0:0, y1:2300 },
+    start:{ x:360, y:1200 },
+    sm:{ breeder:8, thrower:8 }, maxSm:28,
+    smSpeed:260, buildTime:5.5, upgradeTime:10, castleEvery:26, peeEvery:13, par:420,
+    rockInterval:1.35, rockDamage:3.5, rockRange:640, rockScatter:66, rockGrow:0.65,
+    dodge:{ d:260, s:0.70, m:1.11, p:0.54 },
+    sites:[ {x:1380,y:480}, {x:2080,y:720}, {x:1780,y:1660}, {x:2720,y:1420}, {x:3060,y:860} ],
+    high:[ {x:940,y:1780,rx:240,ry:160,h:34}, {x:2820,y:1940,rx:230,ry:150,h:32}, {x:3080,y:500,rx:205,ry:140,h:30} ],
+    puddles:[ {x:700,y:900,rx:105,ry:75}, {x:1350,y:1240,rx:100,ry:75}, {x:2020,y:1460,rx:100,ry:75}, {x:2450,y:920,rx:100,ry:75}, {x:2950,y:1380,rx:100,ry:75} ],
+    obstacles:[
+      { type:'crate', x:720, y:640 }, { type:'stack', x:880, y:800 }, { type:'snowman', x:1090, y:600 },
+      { type:'crate', x:1300, y:800 }, { type:'stack', x:1540, y:660 }, { type:'snowman', x:1760, y:1220 },
+      { type:'crate', x:2100, y:580 }, { type:'stack', x:2300, y:960 }, { type:'snowman', x:2460, y:1560 },
+      { type:'crate', x:2820, y:1260 }, { type:'stack', x:3100, y:1040 }, { type:'crate', x:3300, y:1500 },
+    ],
   },
 ];
 
 /* ============================================================
    状态
    ============================================================ */
-const car = { x:0, y:0, a:0, vx:0, vy:0, vf:0, slip:0, dirt:0, dmg:0, hurtFlash:0 };
+const car = { x:0, y:0, z:0, a:0, vx:0, vy:0, vf:0, slip:0, dmg:0, hurtFlash:0, mound:-1 };
 const C = { steer:0, throttle:0, brake:0 };
 const S = {
   lv:0, running:false, won:false, time:0,
   cam:{ x:0, y:0 },
-  sm:[], ob:[], traps:[], rocks:[], parts:[], marks:[], sites:[],
-  killed:0, total:0,
+  sm:[], ob:[], castles:[], sites:[], puddles:[], mounds:[],
+  rocks:[], parts:[], marks:[], killed:0, nextId:1, failed:false, stuckT:0, hitT:99,
 };
 
 const clamp = (v,a,b) => v < a ? a : (v > b ? b : v);
@@ -260,77 +389,128 @@ const rnd = (a,b) => a + Math.random()*(b-a);
    建关卡
    ============================================================ */
 const OB_STATS = {
-  crate:   { hp:3, r:26, h:44, heavy:0.55 },   // 木箱：两三下
-  stack:   { hp:5, r:30, h:58, heavy:0.45 },   // 摞起来的箱子：更硬
-  snowman: { hp:4, r:28, h:78, heavy:0.35 },   // 雪人：挡在火柴人前面
-  house:   { hp:6, r:56, h:74, heavy:0.20 },   // 火柴人盖的房子
-  castle:  { hp:9, r:78, h:104, heavy:0.15 },  // 城堡：盖得慢，硬
+  crate:   { hp:3, r:26, h:44, heavy:0.55 },
+  stack:   { hp:5, r:30, h:58, heavy:0.45 },
+  snowman: { hp:4, r:28, h:78, heavy:0.35 },
 };
+const HOUSE_STATS  = { hp:6,  r:52, h:70, heavy:0.35 };
+const CASTLE_STATS = { hp:18, r:66, h:96, heavy:0.15 };
+
+function makeCastle(x, y, L){
+  // 先砌出来的是房子，住够时间才变城堡
+  return { kind:'house', x, y, r:HOUSE_STATS.r, h:HOUSE_STATS.h, heavy:HOUSE_STATS.heavy,
+           hp:HOUSE_STATS.hp, maxHp:HOUSE_STATS.hp,
+           slots:[null,null], dwell:0, cd:rnd(0.6,1.2), shake:0, born:0, site:null, bailed:false };
+}
+
+function upgradeCastle(c){
+  c.kind = 'castle';
+  c.r = CASTLE_STATS.r; c.h = CASTLE_STATS.h; c.heavy = CASTLE_STATS.heavy;
+  c.maxHp = CASTLE_STATS.hp; c.hp = CASTLE_STATS.hp;
+  c.dwell = 0; c.born = 0; c.shake = 0; c.bailed = false;
+}
 
 function loadLevel(i){
   S.lv = (i + LEVELS.length) % LEVELS.length;
   const L = LEVELS[S.lv];
 
-  car.x = L.start.x; car.y = L.start.y; car.a = 0;
-  car.vx = car.vy = car.vf = 0; car.slip = 0; car.dirt = 0; car.dmg = 0; car.hurtFlash = 0;
+  car.x = L.start.x; car.y = L.start.y; car.a = 0; car.z = 0; car.mound = -1;
+  car.vx = car.vy = car.vf = 0; car.slip = 0; car.dmg = 0; car.hurtFlash = 0;
   C.steer = 0; C.throttle = 0; C.brake = 0; leverV = 0;
   joyKnob.style.transform = 'translate(0,0)';
   levKnob.style.transform = 'translate(0,0)';
   levKnob.textContent = '空';
 
-  S.running = false; S.won = false; S.time = 0;
+  S.running = false; S.won = false; S.time = 0; S.failed = false; S.stuckT = 0; S.hitT = 99;
   S.cam.x = car.x; S.cam.y = car.y;
-  S.sm = []; S.ob = []; S.rocks = []; S.parts = []; S.marks = [];
-  S.killed = 0;
+  S.sm = []; S.ob = []; S.castles = []; S.rocks = []; S.parts = []; S.marks = [];
+  S.killed = 0; S.nextId = 1;
 
-  S.traps = L.traps.map(t => ({...t}));
+  S.mounds = (L.high || []).map(m => ({...m, h:(m.h || 32) * 0.8}));
+  S.puddles = (L.puddles || []).map(p => ({ x:p.x, y:p.y, rx:p.rx, ry:p.ry, z:0, age:0, life:40 }));
+  S.sites = [];   // 工地不再预置，火柴人自己找地儿砌（数量不封顶）
   S.ob = L.obstacles.map(o => {
     const st = OB_STATS[o.type];
     return { type:o.type, x:o.x, y:o.y, r:st.r, h:st.h, heavy:st.heavy,
-             hp:st.hp, maxHp:st.hp, cd:rnd(0.6, L.rockInterval), shake:0, born:0 };
+             hp:st.hp, maxHp:st.hp, shake:0, born:0 };
   });
-  S.sites = L.sites.map(s => ({ x:s.x, y:s.y, stage:0, t:0 }));
 
-  // 火柴人：hitter 追人 / builder 盖房 / hider 躲着
-  const roles = [];
-  for (let k = 0; k < L.sm.hitter; k++) roles.push('hitter');
-  for (let k = 0; k < L.sm.builder; k++) roles.push('builder');
-  for (let k = 0; k < L.sm.hider; k++) roles.push('hider');
-
-  roles.forEach((role, idx) => {
-    let x = 0, y = 0, hideBy = null;
-    if (role === 'hider'){
-      const h = L.hiders[idx % L.hiders.length];
-      const o = S.ob[h.ref];
-      hideBy = o;
-      x = o.x + rnd(-8, 8); y = o.y + rnd(-8, 8);
-    } else {
-      const s = S.sites[idx % S.sites.length];
-      x = s.x + rnd(-160, 160); y = s.y + rnd(-140, 140);
-      x = clamp(x, 200, L.bounds.x1 - 200); y = clamp(y, 160, L.bounds.y1 - 160);
-    }
-    S.sm.push({ role, state: role === 'hider' ? 'hide' : (role === 'builder' ? 'build' : 'chase'),
-                x, y, a:Math.random()*6.28, spd:L.smSpeed*rnd(0.85,1.15),
-                site: idx % S.sites.length, hideBy, atkCd:rnd(0,0.8), dead:false, wob:Math.random()*6.28 });
-  });
-  S.total = S.sm.length;
+  const nB = L.sm.breeder, nT = L.sm.thrower;
+  for (let k = 0; k < nB; k++){
+    const p = spotForSpawn(L);
+    S.sm.push(mkSm('breeder', p.x, p.y, 'roam'));
+  }
+  for (let k = 0; k < nT; k++){
+    const p = spotForSpawn(L);
+    S.sm.push(mkSm('thrower', p.x, p.y, 'roam'));
+  }
 
   document.getElementById('lvName').textContent = L.name;
   document.getElementById('lvHint').textContent = L.hint;
   document.getElementById('result').style.display = 'none';
 }
 
+function spotForSpawn(L){
+  // 在右半场随便找个不压高台的点，位置靠站点附近
+  const s = L.sites[Math.floor(Math.random()*L.sites.length)];
+  for (let tries = 0; tries < 30; tries++){
+    const x = clamp(s.x + rnd(-420, 420), 300, L.bounds.x1 - 250);
+    const y = clamp(s.y + rnd(-320, 320), 250, L.bounds.y1 - 250);
+    let bad = false;
+    for (const md of (L.high || [])){
+      const dx = (x-md.x)/md.rx, dy = (y-md.y)/md.ry;
+      if (dx*dx + dy*dy < 1) { bad = true; break; }
+    }
+    if (!bad) return { x, y };
+  }
+  return { x: s.x, y: s.y };
+}
+
+function mkSm(role, x, y, state){
+  const L = LEVELS[S.lv];
+  return {
+    id: S.nextId++, role, state, x, y, z:0, vx:0, vy:0, a:0,
+    spd: role === 'breeder' ? L.smSpeed : L.smSpeed * 0.78,
+    spawnT: rnd(5.6, 7.0),
+    peeT: rnd(L.peeEvery*0.7, L.peeEvery),
+    castleT: rnd(L.castleEvery*0.7, L.castleEvery),
+    atkCd: rnd(0.5, 1.4), fleeT: 0, fleeX: 0, fleeY: 0,
+    dodgeSide: Math.random() < 0.5 ? -1 : 1, dodgeT: 0, reactT: rnd(0, 0.6),
+    decideT: rnd(0, 0.4), wander: rnd(0, 6.28), wob: rnd(0, 6.28),
+    shelterCd: 0,
+    mound: -1, tx: 0, ty: 0, castleRef: null, slot: -1, siteRef: null,
+    hideBy: null, hx: 0, hy: 0,
+    dead: false,
+  };
+}
+
 /* ============================================================
    地形 / 陷阱
    ============================================================ */
-function trapAt(x, y){
+function trapAt(x, y, z){
   let k = 0;
-  for (const t of S.traps){
+  for (const t of S.puddles){
+    if (Math.abs((z || 0) - (t.z || 0)) > 20) continue;   // 高台上的坑只坑高台上的车
     const dx = (x - t.x) / t.rx, dy = (y - t.y) / t.ry;
     const r2 = dx*dx + dy*dy;
-    if (r2 < 1) k = Math.max(k, 1 - r2 * 0.9);
+    if (r2 < 1) k = Math.max(k, 1 - r2 * 0.7);
   }
   return clamp(k, 0, 1);
+}
+
+function moundIndex(x, y){
+  for (let i = 0; i < S.mounds.length; i++){
+    const md = S.mounds[i];
+    const dx = (x - md.x) / md.rx, dy = (y - md.y) / md.ry;
+    if (dx*dx + dy*dy < 1) return i;
+  }
+  return -1;
+}
+
+function addPuddle(x, y, z){
+  if (S.puddles.length >= PUDDLE_MAX) S.puddles.shift();
+  S.puddles.push({ x: x + rnd(-8, 8), y: y + rnd(-6, 6), rx: rnd(38, 54), ry: rnd(27, 38),
+                   z: (Math.abs(z || 0) > 10 ? z : 0), age:0, life:rnd(28, 36) });
 }
 
 /* ============================================================
@@ -344,70 +524,330 @@ function stepCar(dt){
   let vf = car.vx*fx + car.vy*fy;
   let vr = car.vx*rx + car.vy*ry;
 
-  const tr = trapAt(car.x, car.y);          // 0 干地 → 1 坑心
-  const grip = 1 - 0.78*tr;
+  const tr = trapAt(car.x, car.y, car.z);
+  const onMound = car.mound >= 0;
+  const grip = (1 - 0.80*tr) * (onMound ? 0.62 : 1);
 
-  let acc = th * 700 * (1 - 0.45*tr);
-  acc -= vf * (1.2 + 3.4*tr);
+  let acc = th * 700 * (1 - 0.32*tr) * (onMound ? 0.62 : 1);
+  acc -= vf * (1.2 + 3.2*tr + (onMound ? 2.0 : 0));
   if (Math.abs(vf) > 430) acc -= Math.sign(vf) * (Math.abs(vf) - 430) * 3.2;
   if (C.brake > 0.02 && Math.abs(vf) > 2) acc -= Math.sign(vf) * C.brake * 900;
   vf += acc*dt;
+  if (tr > 0.05) vf *= Math.exp(-1.1 * tr * dt);   // 滑坑：速度大幅下降
 
-  vr *= Math.max(0, 1 - Math.min(0.95, (grip*9 + 0.9) * dt));   // 坑里几乎不抓地 → 打滑
+  vr *= Math.max(0, 1 - Math.min(0.95, (grip*9 + 0.9) * dt));
 
-  const turn = st * Math.min(2.7, Math.abs(vf)/95) * Math.sign(vf || 1) * (0.5 + 0.5*grip);
+  const turn = st * Math.min(2.7, Math.abs(vf)/95) * Math.sign(vf || 1) * (0.45 + 0.55*grip)
+             * (onMound ? 0.75 : 1);
   car.a += turn * dt;
 
   const slipRaw = (Math.abs(th*330 - vf)/250) * (0.35 + 1.05*tr);
   car.slip += (Math.min(1.3, slipRaw) - car.slip) * Math.min(1, dt*9);
-  if (tr > 0.05) car.dirt = Math.min(1, car.dirt + dt*0.3*tr);
 
   car.vx = fx*vf + rx*vr;
   car.vy = fy*vf + ry*vr;
   car.vf = vf;
+  const px = car.x, py = car.y;
   car.x += car.vx * dt;
   car.y += car.vy * dt;
 
+  /* ---- 边界栅栏：撞上去停住 + 按速度反弹 ---- */
   const B = L.bounds;
-  if (car.x < B.x0 + 30){ car.x = B.x0 + 30; car.vx *= -0.3; }
-  if (car.x > B.x1 - 30){ car.x = B.x1 - 30; car.vx *= -0.3; }
-  if (car.y < B.y0 + 30){ car.y = B.y0 + 30; car.vy *= -0.3; }
-  if (car.y > B.y1 - 30){ car.y = B.y1 - 30; car.vy *= -0.3; }
+  let hitWall = 0;
+  if (car.x < B.x0 + 30){ car.x = B.x0 + 30; if (car.vx < 0) car.vx = -car.vx*0.45; car.vy *= 0.9; hitWall = 1; }
+  if (car.x > B.x1 - 30){ car.x = B.x1 - 30; if (car.vx > 0) car.vx = -car.vx*0.45; car.vy *= 0.9; hitWall = 1; }
+  if (car.y < B.y0 + 30){ car.y = B.y0 + 30; if (car.vy < 0) car.vy = -car.vy*0.45; car.vx *= 0.9; hitWall = 1; }
+  if (car.y > B.y1 - 30){ car.y = B.y1 - 30; if (car.vy > 0) car.vy = -car.vy*0.45; car.vx *= 0.9; hitWall = 1; }
+  if (hitWall){
+    const sp = Math.hypot(car.vx, car.vy);
+    if (sp > 110){ sfx('fence'); burst(car.x, car.y, 8, '#c9b37a', 80); }
+  }
+
+  /* ---- 小山坡：车能开上去，但爬坡掉速；高度随离坡心远近平滑变化 ---- */
+  const ni = moundIndex(car.x, car.y);
+  car.mound = ni;
+  let zt = 0;
+  if (ni >= 0){
+    const md = S.mounds[ni];
+    const rx = (car.x - md.x) / md.rx, ry = (car.y - md.y) / md.ry;
+    zt = md.h * clamp(1 - (rx*rx + ry*ry), 0, 1);
+  }
+  car.z += (zt - car.z) * Math.min(1, dt*12);
 
   car.hurtFlash = Math.max(0, car.hurtFlash - dt * 2.2);
+  return { px, py };
 }
 
 /* ============================================================
-   火柴人 / 建筑 / 石头
+   火柴人 AI
+   ============================================================ */
+function aliveSm(){ let n = 0; for (const m of S.sm) if (!m.dead) n++; return n; }
+function aliveBreeders(){ let n = 0; for (const m of S.sm) if (!m.dead && m.role === 'breeder') n++; return n; }
+function castleActive(c){ return !!c && (c.slots[0] !== null || c.slots[1] !== null); }
+
+function findFreeSlot(m){
+  let best = null;
+  for (const c of S.castles){
+    if (c.hp <= c.maxHp*0.35) continue;
+    if (c.kind !== 'house' && c.kind !== 'castle') continue;
+    if (c.slots.every(s => s !== null)) continue;
+    const d = Math.hypot(c.x - m.x, c.y - m.y);
+    if (!best || d < best.d) best = { c, d };
+  }
+  if (!best) return null;
+  return { c: best.c, k: best.c.slots.indexOf(null) };
+}
+
+function findHideSpot(m){
+  if (m.role !== 'breeder') return null;
+  let best = null;
+  for (const o of S.ob){
+    let taken = false;
+    for (const s of S.sm){ if (!s.dead && s.hideBy === o){ taken = true; break; } }
+    if (taken) continue;
+    const d = Math.hypot(o.x - m.x, o.y - m.y);
+    if (!best || d < best.d) best = { o, d };
+  }
+  return best;
+}
+
+function moundHeightAt(md, x, y){
+  const rx = (x - md.x) / md.rx, ry = (y - md.y) / md.ry;
+  return md.h * clamp(1 - (rx*rx + ry*ry), 0, 1);
+}
+
+function findMoundSpot(m){
+  let best = null;
+  for (let i = 0; i < S.mounds.length; i++){
+    const md = S.mounds[i];
+    if (car.mound === i) continue;
+    let cnt = 0;
+    for (const o of S.sm){
+      if (!o.dead && o.mound === i && (o.state === 'mound' || o.state === 'tomound')) cnt++;
+    }
+    if (cnt >= MOUND_CAP) continue;
+    const a = Math.random()*6.2832, rr = Math.sqrt(Math.random())*0.42;
+    const tx = md.x + Math.cos(a)*md.rx*rr, ty = md.y + Math.sin(a)*md.ry*rr;
+    const d = Math.hypot(md.x - m.x, md.y - m.y);
+    if (!best || d < best.d) best = { i, tx, ty, d };
+  }
+  return best;
+}
+
+function keepInside(m){
+  const B = LEVELS[S.lv].bounds;
+  if (m.x < B.x0 + 40){ m.x = B.x0 + 40; if (m.vx < 0) m.vx = 0; }
+  if (m.x > B.x1 - 40){ m.x = B.x1 - 40; if (m.vx > 0) m.vx = 0; }
+  if (m.y < B.y0 + 40){ m.y = B.y0 + 40; if (m.vy < 0) m.vy = 0; }
+  if (m.y > B.y1 - 40){ m.y = B.y1 - 40; if (m.vy > 0) m.vy = 0; }
+}
+
+function steerToward(m, tx, ty, spMul, dt){
+  const dx = tx - m.x, dy = ty - m.y, d = Math.hypot(dx, dy) || 1;
+  const sp = m.spd * spMul;
+  const wx = dx/d*sp, wy = dy/d*sp;
+  const k = 1 - Math.exp(-dt * (m.role === 'breeder' ? 12 : 8));
+  m.vx += (wx - m.vx) * k; m.vy += (wy - m.vy) * k;
+  m.x += m.vx * dt; m.y += m.vy * dt;
+  m.a = Math.atan2(dy, dx);
+  keepInside(m);
+}
+
+function pickBuildSpot(m){
+  const L = LEVELS[S.lv], B = L.bounds;
+  const okSpot = (x, y) => {
+    if (x < B.x0 + 150 || x > B.x1 - 150 || y < B.y0 + 150 || y > B.y1 - 150) return false;
+    if (Math.hypot(x - car.x, y - car.y) < 260) return false;          // 别在车鼻子底下砌
+    for (const md of S.mounds){
+      const dx = (x - md.x)/(md.rx + 55), dy = (y - md.y)/(md.ry + 55);
+      if (dx*dx + dy*dy < 1) return false;
+    }
+    for (const c of S.castles){ if (Math.hypot(x - c.x, y - c.y) < 130 + c.r) return false; }
+    for (const s of S.sites){ if (!s.castle && Math.hypot(x - s.x, y - s.y) < 200) return false; }
+    for (const o of S.ob){ if (Math.hypot(x - o.x, y - o.y) < 130) return false; }
+    for (const p of S.puddles){ if (Math.hypot(x - p.x, y - p.y) < 70) return false; }
+    return true;
+  };
+  const hints = L.sites || [];          // 关卡里预设的好位置先用
+  for (const s of hints){ if (okSpot(s.x, s.y)) return { x:s.x, y:s.y }; }
+  for (let t = 0; t < 60; t++){
+    const a = Math.random()*6.2832;
+    const rad = t < 30 ? rnd(200, 560) : rnd(560, 1200);
+    const x = m.x + Math.cos(a)*rad, y = m.y + Math.sin(a)*rad;
+    if (okSpot(x, y)) return { x, y };
+  }
+  return null;
+}
+
+function roamMove(m, dx, dy, d, dt){
+  let wx = 0, wy = 0, mul = 1;
+  if (m.role === 'breeder'){
+    const dg = LEVELS[S.lv].dodge || { d:200, s:0.4, m:1.05, p:0 };
+    if (d < dg.d){
+      // 灵活：先跑，偶尔才来个横闪（越后面越会闪）
+      wx = -dx/d; wy = -dy/d; mul = dg.m;
+      if (m.dodgeT > 0){
+        m.dodgeT -= dt;
+        wx += m.dodgeSide * (-dy/d) * dg.s;
+        wy += m.dodgeSide * ( dx/d) * dg.s;
+      } else {
+        m.reactT -= dt;
+        if (m.reactT <= 0){
+          m.reactT = rnd(0.45, 0.85);
+          if (Math.random() < dg.p){
+            m.dodgeT = rnd(0.28, 0.42);
+            m.dodgeSide = Math.random() < 0.5 ? -1 : 1;
+          }
+        }
+      }
+    } else {
+      m.dodgeT = 0; m.reactT = rnd(0, 0.4);
+      wx = Math.cos(m.wander); wy = Math.sin(m.wander);
+      if (Math.random() < 0.012) m.wander = rnd(0, 6.28);
+    }
+  } else {
+    if (d < 170){ wx = -dx/d; wy = -dy/d; mul = 1.15; }
+    else if (d > 380){ wx = dx/d; wy = dy/d; }
+    else { wx = -dy/d * 0.45; wy = dx/d * 0.45; }
+  }
+  /* 没搭伙的话别扎堆（人太多就跳过，省得卡） */
+  let sx = 0, sy = 0;
+  if (S.sm.length < 140){
+    for (const o of S.sm){
+      if (o === m || o.dead) continue;
+      if (o.state === 'castle' || o.state === 'tocastle') continue;
+      const ox = m.x - o.x, oy = m.y - o.y, od = Math.hypot(ox, oy);
+      if (od > 0.01 && od < 46){ sx += ox/od*(46-od); sy += oy/od*(46-od); }
+    }
+  }
+  wx += sx*0.05; wy += sy*0.05;
+  const wl = Math.hypot(wx, wy) || 1; wx /= wl; wy /= wl;
+  const sp = m.spd * mul;
+  const k = 1 - Math.exp(-dt * (m.role === 'breeder' ? 11 : 6));
+  m.vx += (wx*sp - m.vx) * k; m.vy += (wy*sp - m.vy) * k;
+  m.x += m.vx * dt; m.y += m.vy * dt;
+  m.a = Math.atan2(m.vy, m.vx);
+  keepInside(m);
+}
+
+function startFlee(m, fx, fy, t){
+  releaseSlot(m);
+  m.mound = -1;
+  m.state = 'flee'; m.fleeT = t; m.fleeX = fx; m.fleeY = fy;
+  m.shelterCd = rnd(6.0, 7.5);
+}
+
+function releaseSlot(m){
+  if (m.castleRef && m.slot >= 0){
+    if (m.castleRef.slots[m.slot] === m.id) m.castleRef.slots[m.slot] = null;
+  }
+  m.castleRef = null; m.slot = -1;
+}
+
+function spawnThrower(br){
+  // 不设生育上限：生育者活着就一直生
+  let x, y, state = 'roam', fleeT = 0, fleeX = 0, fleeY = 0, z = br.z;
+  if (br.state === 'castle' && br.castleRef){
+    const c = br.castleRef;
+    x = c.x + rnd(-10, 10); y = c.y + 28; z = 0;
+    state = 'flee'; fleeT = 1.2; fleeX = c.x; fleeY = c.y - 30;
+  } else {
+    const a = Math.random()*6.2832;
+    x = br.x + Math.cos(a)*30; y = br.y + Math.sin(a)*30;
+  }
+  const m = mkSm('thrower', x, y, state);
+  m.z = z; m.fleeT = fleeT; m.fleeX = fleeX; m.fleeY = fleeY;
+  m.decideT = 0.5;
+  S.sm.push(m);
+  sfx('spawn');
+  burst(x, y, 7, '#d9c9a0', 50);
+}
+
+function throwRock(m, L){
+  const d = Math.hypot(car.x - m.x, car.y - m.y);
+  const T = clamp(d/400, 0.75, 1.5);
+  const sc = L.rockScatter || 70;
+  const z0 = m.z + 30;
+  const g = 560;
+  const tx = car.x + car.vx * T * 0.55 + rnd(-sc, sc);
+  const ty = car.y + car.vy * T * 0.55 + rnd(-sc, sc);
+  S.rocks.push({
+    x: m.x, y: m.y, z: z0,
+    vx: (tx - m.x)/T, vy: (ty - m.y)/T,
+    vz: (0.5*g*T*T - z0)/T,
+    r: 7 + (L.rockGrow || 0.5) * 3, t: 0, tilt: rnd(0, 6.28), spin: rnd(-6, 6),
+  });
+  sfx('throw');
+}
+
+/* ============================================================
+   世界推进
    ============================================================ */
 function stepWorld(dt){
   const L = LEVELS[S.lv];
   const speed = Math.hypot(car.vx, car.vy);
+  S.hitT += dt;
 
-  /* ---- 建筑工地 ---- */
-  const MAXSTAGE = L.maxStage || 2;
-  for (const s of S.sites){
-    if (s.stage >= MAXSTAGE) continue;
-    // 有没有建造者在场？
-    const working = S.sm.some(m => !m.dead && m.role === 'builder' && m.site === S.sites.indexOf(s)
-                     && Math.hypot(m.x - s.x, m.y - s.y) < 70);
-    if (!working) continue;
-    s.t += dt;
-    const need = s.stage === 0 ? L.buildTime : L.buildTime * 1.8;
-    if (s.t >= need){
-      s.stage++; s.t = 0;
-      if (s.stage === 1){
-        const o = { type:'house', x:s.x, y:s.y, r:OB_STATS.house.r, h:OB_STATS.house.h, heavy:0.2,
-                    hp:OB_STATS.house.hp, maxHp:OB_STATS.house.hp, cd:1.2, shake:0, born:0 };
-        S.ob.push(o); sfx('build');
-      } else {
-        // 房子升级成城堡
-        const idx = S.ob.findIndex(o => o.type === 'house' && Math.hypot(o.x - s.x, o.y - s.y) < 20);
-        const o = { type:'castle', x:s.x, y:s.y, r:OB_STATS.castle.r, h:OB_STATS.castle.h, heavy:0.15,
-                    hp:OB_STATS.castle.hp, maxHp:OB_STATS.castle.hp, cd:0.8, shake:0, born:0 };
-        if (idx >= 0) S.ob[idx] = o; else S.ob.push(o);
+  /* ---- 滑坑会干，不然粪坑铺满全图 ---- */
+  for (let i = S.puddles.length - 1; i >= 0; i--){
+    const p = S.puddles[i];
+    p.age += dt;
+    if (p.age >= p.life) S.puddles.splice(i, 1);
+  }
+
+  /* ---- 工地建造（不限座数，谁想砌就自己找地） ---- */
+  for (let si = S.sites.length - 1; si >= 0; si--){
+    const s = S.sites[si];
+    if (s.castle) continue;
+    const m = s.builder === null ? null :
+      S.sm.find(o => o.id === s.builder && !o.dead && o.state === 'build' && o.siteRef === s);
+    if (!m){ S.sites.splice(si, 1); continue; }
+    if (Math.hypot(m.x - s.x, m.y - s.y) < 46){
+      s.t += dt;
+      if (s.t >= L.buildTime){
+        const c = makeCastle(s.x, s.y, L);
+        c.site = s;
+        S.castles.push(c); s.castle = c; s.builder = null; s.t = 0;
+        const k = c.slots.indexOf(null);
+        if (k >= 0){ c.slots[k] = m.id; m.castleRef = c; m.slot = k; m.state = 'castle'; m.mound = -1; m.siteRef = null; }
+        else { m.state = 'roam'; m.siteRef = null; }
         sfx('build');
       }
+    }
+  }
+
+  /* ---- 房子：生育者住够时间就升级成城堡 ---- */
+  for (const c of S.castles){
+    if (c.kind !== 'house') continue;
+    let hasBreeder = false;
+    for (let k = 0; k < 2; k++){
+      const id = c.slots[k];
+      if (id === null) continue;
+      const m = S.sm.find(o => o.id === id && !o.dead && o.state === 'castle');
+      if (m) hasBreeder = true;
+    }
+    if (!hasBreeder) continue;
+    c.dwell += dt;
+    if (c.dwell >= (L.upgradeTime || 12)){
+      upgradeCastle(c);
+      sfx('build');
+      burst(c.x, c.y, 12, '#c9b37a', 70);
+    }
+  }
+
+  /* ---- 破城前跳车 ---- */
+  for (const c of S.castles){
+    c.shake = Math.max(0, c.shake - dt*4);
+    c.born = Math.min(1, c.born + dt*2.2);
+    if (c.hp <= c.maxHp*0.35 && (c.slots[0] !== null || c.slots[1] !== null)){
+      for (let k = 0; k < 2; k++){
+        const id = c.slots[k];
+        if (id === null) continue;
+        c.slots[k] = null;
+        const m = S.sm.find(o => o.id === id && !o.dead);
+        if (m){ m.castleRef = null; m.slot = -1; startFlee(m, c.x, c.y, 2.0); }
+      }
+      sfx('flee');
     }
   }
 
@@ -415,65 +855,186 @@ function stepWorld(dt){
   for (const m of S.sm){
     if (m.dead) continue;
     m.wob += dt * 9;
+    const dx = car.x - m.x, dy = car.y - m.y;
+    let d = Math.hypot(dx, dy) || 1;
 
-    if (m.state === 'hide'){
-      if (!m.hideBy || m.hideBy.hp <= 0){ m.state = 'chase'; m.hideBy = null; }
-      continue;
+    /* 生育者：每 7 秒生一个攻击者 */
+    if (m.role === 'breeder'){
+      m.spawnT -= dt;
+      if (m.spawnT <= 0){
+        m.spawnT = SPAWN_EVERY * rnd(0.92, 1.08);
+        spawnThrower(m);
+      }
+    }
+    if (m.shelterCd > 0) m.shelterCd -= dt;
+    /* 所有火柴人：隔十几秒尿一个滑坑 */
+    m.peeT -= dt;
+    if (m.peeT <= 0){
+      m.peeT = (L.peeEvery || PEE_EVERY) * rnd(0.9, 1.1);
+      addPuddle(m.x, m.y, (m.state === 'mound' || m.state === 'tomound') ? m.z : 0);
+      sfx('pee');
+      burst(m.x, m.y, 4, '#e8c84a', 36);
+    }
+    /* 所有火柴人：没房住、到点了就去砌一座自己的房子（房子不设上限） */
+    if (m.state !== 'build'){
+      m.castleT -= dt;
+      if (m.castleT <= 0){
+        m.castleT = (L.castleEvery || CASTLE_EVERY) * rnd(0.95, 1.05);
+        if (m.state !== 'castle'){          // 有房住就不折腾
+          const spot = pickBuildSpot(m);
+          if (spot){
+            releaseSlot(m);
+            m.mound = -1; m.hideBy = null; m.state = 'build';
+            const s = { x:spot.x, y:spot.y, castle:null, builder:m.id, t:0 };
+            S.sites.push(s); m.siteRef = s;
+          } else {
+            m.castleT = 3;
+          }
+        }
+      }
     }
 
-    if (m.state === 'build'){
-      const s = S.sites[m.site];
-      if (!s || s.stage >= (L.maxStage || 2)){ m.state = 'chase'; }
-      else {
-        const dx = s.x - m.x, dy = s.y - m.y, d = Math.hypot(dx, dy) || 1;
-        if (d > 60){
-          m.x += dx/d * m.spd * dt; m.y += dy/d * m.spd * dt;
-          m.a = Math.atan2(dy, dx);
+    /* 状态机 */
+    switch (m.state){
+      case 'build': {
+        const s = m.siteRef;
+        if (!s || s.castle || s.builder !== m.id || S.sites.indexOf(s) < 0){
+          m.state = 'roam'; m.siteRef = null; break;
+        }
+        if (Math.hypot(s.x - m.x, s.y - m.y) > 44){
+          steerToward(m, s.x, s.y, 1.05, dt);
         } else {
+          m.vx *= 0.6; m.vy *= 0.6;
           m.a = Math.atan2(car.y - m.y, car.x - m.x);
         }
-        continue;
+        break;
       }
-    }
-
-    // 追车
-    {
-      const dx = car.x - m.x, dy = car.y - m.y, d = Math.hypot(dx, dy) || 1;
-      m.a = Math.atan2(dy, dx);
-      if (d > 52){
-        m.x += dx/d * m.spd * dt;
-        m.y += dy/d * m.spd * dt;
-      } else {
-        m.atkCd -= dt;
-        if (m.atkCd <= 0){
-          m.atkCd = rnd(0.9, 1.3);
-          car.dmg = Math.min(100, car.dmg + L.hitDamage);
-          car.hurtFlash = 1;
-          // 被敲一下：车被顶歪一点
-          car.vx -= dx/d * 26; car.vy -= dy/d * 26;
-          sfx('hit');
-          burst(m.x + dx/d*20, m.y + dy/d*20, 6, '#d9c9a0', 60);
+      case 'tocastle': {
+        const c = m.castleRef;
+        if (!c || c.hp <= c.maxHp*0.35 || m.slot < 0 || c.slots[m.slot] !== m.id){
+          releaseSlot(m); m.state = 'roam'; break;
         }
+        if (Math.hypot(car.x - c.x, car.y - c.y) < 240){   // 车都堵门口了，别往里钻
+          releaseSlot(m); startFlee(m, c.x, c.y, 1.0); break;
+        }
+        if (Math.hypot(c.x - m.x, c.y - m.y) < 52){ m.state = 'castle'; m.vx = m.vy = 0; break; }
+        steerToward(m, c.x, c.y, 1.12, dt);
+        break;
+      }
+      case 'castle': {
+        const c = m.castleRef;
+        if (!c || m.slot < 0 || c.slots[m.slot] !== m.id){ m.state = 'roam'; break; }
+        const k = m.slot;
+        m.x = c.x + (k === 0 ? -18 : 18);
+        m.y = c.y;
+        m.vx = m.vy = 0;
+        m.a = Math.atan2(car.y - m.y, car.x - m.x);
+        break;
+      }
+      case 'hide': {
+        const o = m.hideBy;
+        if (!o || S.ob.indexOf(o) < 0){ m.hideBy = null; m.state = 'roam'; break; }
+        if (m.role === 'breeder' && m.spawnT <= 1.2){   // 快生了，自己钻出来
+          m.hideBy = null; m.state = 'roam'; m.shelterCd = 1.5; break;
+        }
+        m.x = o.x + m.hx; m.y = o.y + m.hy; m.vx = m.vy = 0;
+        m.a = Math.atan2(car.y - m.y, car.x - m.x);
+        break;
+      }
+      case 'tomound': {
+        if (m.mound < 0){ m.state = 'roam'; break; }
+        if (Math.hypot(car.x - m.x, car.y - m.y) < 150){   // 车都贴上来了，算了
+          startFlee(m, car.x, car.y, 1.0); break;
+        }
+        if (Math.hypot(m.tx - m.x, m.ty - m.y) < 22){ m.state = 'mound'; m.vx = m.vy = 0; break; }
+        steerToward(m, m.tx, m.ty, 1.05, dt);
+        break;
+      }
+      case 'mound': {
+        if (m.mound < 0){ m.state = 'roam'; break; }
+        const md = S.mounds[m.mound];
+        // 车开上坡了，顶上的人赶紧跳
+        if (car.mound === m.mound && Math.hypot(car.x - m.x, car.y - m.y) < 120 && speed > 60){
+          startFlee(m, car.x, car.y, 1.4); break;
+        }
+        // 人多了自己挤开，但别挤出高坡
+        let sx = 0, sy = 0;
+        if (S.sm.length < 140){
+          for (const o of S.sm){
+            if (o === m || o.dead) continue;
+            const ox = m.x - o.x, oy = m.y - o.y, od = Math.hypot(ox, oy);
+            if (od > 0.01 && od < 38){ sx += ox/od*(38-od); sy += oy/od*(38-od); }
+          }
+        }
+        m.x += sx * dt * 3; m.y += sy * dt * 3;
+        const ex = (m.x - md.x)/(md.rx*0.82), ey = (m.y - md.y)/(md.ry*0.82);
+        const el = Math.hypot(ex, ey);
+        if (el > 1){ m.x = md.x + (m.x - md.x)/el; m.y = md.y + (m.y - md.y)/el; }
+        if (Math.hypot(m.tx - m.x, m.ty - m.y) > 30){
+          steerToward(m, m.tx, m.ty, 0.7, dt);
+        } else {
+          m.vx *= Math.exp(-dt*8); m.vy *= Math.exp(-dt*8);
+          m.x += m.vx * dt; m.y += m.vy * dt;
+        }
+        break;
+      }
+      case 'flee': {
+        m.fleeT -= dt;
+        const fx = m.x - m.fleeX, fy = m.y - m.fleeY; const fd = Math.hypot(fx, fy) || 1;
+        steerToward(m, m.x + fx/fd*100, m.y + fy/fd*100, 1.22, dt);
+        if (m.fleeT <= 0) m.state = 'roam';
+        break;
+      }
+      default: {   // roam
+        m.decideT -= dt;
+        if (m.decideT <= 0 && m.mound < 0 && m.shelterCd <= 0){
+          m.decideT = rnd(0.35, 0.6);
+          // 所有人优先住房子
+          const res = findFreeSlot(m);
+          if (res && d < 800){
+            res.c.slots[res.k] = m.id; m.castleRef = res.c; m.slot = res.k;
+            m.state = 'tocastle'; m.mound = -1;
+            break;
+          }
+          // 生育者没房时可钻雪人/箱子（快生时不钻）
+          if (m.role === 'breeder' && m.spawnT > 2.5){
+            const hres = findHideSpot(m);
+            if (hres){
+              m.hideBy = hres.o; m.hx = rnd(-4, 4); m.hy = rnd(-4, 4);
+              m.state = 'hide'; m.mound = -1; m.vx = m.vy = 0;
+              break;
+            }
+          }
+          // 再没房就上坡顶（限 2 个）
+          const mres = findMoundSpot(m);
+          if (mres && d < 700){ m.mound = mres.i; m.tx = mres.tx; m.ty = mres.ty; m.state = 'tomound'; break; }
+        }
+        roamMove(m, dx, dy, d, dt);
+        break;
       }
     }
-  }
 
-  /* ---- 会扔石头的房子 / 城堡 ---- */
-  for (const o of S.ob){
-    if (o.type !== 'house' && o.type !== 'castle') continue;
-    o.cd -= dt;
-    if (o.cd <= 0){
-      o.cd = L.rockInterval * (o.type === 'castle' ? 0.78 : 1) * rnd(0.85, 1.15);
-      const T = 1.15;
-      const sc = L.rockScatter || 70;
-      const tx = car.x + car.vx * T * 0.55 + rnd(-sc, sc), ty = car.y + car.vy * T * 0.55 + rnd(-sc, sc);
-      const g = 560;
-      S.rocks.push({
-        x:o.x, y:o.y, z:o.h * 0.8,
-        vx:(tx - o.x)/T, vy:(ty - o.y)/T, vz:(g*T)/2,
-        r:7 + L.rockGrow * 3, t:0, tilt:rnd(0,6.28), spin:rnd(-6,6),
-      });
-      sfx('throw');
+    /* 高度贴合 */
+    let zt = 0;
+    if (m.state === 'castle' && m.castleRef) zt = m.castleRef.h * 0.62;
+    else if ((m.state === 'mound' || m.state === 'tomound') && m.mound >= 0) zt = moundHeightAt(S.mounds[m.mound], m.x, m.y);
+    m.z += (zt - m.z) * Math.min(1, dt*12);
+
+    /* 攻击 */
+    m.atkCd -= dt;
+    d = Math.hypot(car.x - m.x, car.y - m.y) || 1;
+    let canAtk = false;
+    if (m.state === 'castle' && castleActive(m.castleRef)){
+      canAtk = true;            // 住房子里的（生育者/攻击者）都能扔
+    } else if (m.role === 'thrower'){
+      // 攻击者在大街上、坡上也都能扔
+      canAtk = (m.state === 'roam' || m.state === 'mound' || m.state === 'flee' || m.state === 'tomound' || m.state === 'tocastle');
+    }
+    if (canAtk && m.atkCd <= 0 && d < L.rockRange){
+      let cdMul = 1;
+      if (m.state === 'castle' && m.castleRef && m.castleRef.kind === 'house') cdMul = 1.6;   // 房子扔得慢
+      m.atkCd = L.rockInterval * (m.role === 'breeder' ? 1.35 : 1) * cdMul * rnd(0.85, 1.2);
+      throwRock(m, L);
     }
   }
 
@@ -485,14 +1046,14 @@ function stepWorld(dt){
     k.vz -= 560 * dt; k.z += k.vz * dt;
     k.tilt += k.spin * dt;
     if (k.z <= 0){
-      const d = Math.hypot(k.x - car.x, k.y - car.y);
-      if (d < 46){                       // 砸到车
+      const dd = Math.hypot(k.x - car.x, k.y - car.y);
+      if (dd < 46){
         car.dmg = Math.min(100, car.dmg + L.rockDamage);
-        car.hurtFlash = 1;
+        car.hurtFlash = 1; S.hitT = 0;
         car.vx += k.vx * 0.14; car.vy += k.vy * 0.14;
         sfx('rockhit'); burst(k.x, k.y, 10, '#8d8d8d', 90);
       } else {
-        burst(k.x, k.y, 7, '#9a9a9a', 60); sfx('throw');
+        burst(k.x, k.y, 6, '#9a9a9a', 55);
       }
       S.rocks.splice(i, 1);
     } else if (k.t > 6) S.rocks.splice(i, 1);
@@ -507,30 +1068,63 @@ function stepWorld(dt){
     const d = Math.hypot(dx, dy) || 1;
     const minD = o.r + 24;
     if (d < minD){
-      // 推开
       const nx = dx/d, ny = dy/d;
       car.x = o.x + nx * minD; car.y = o.y + ny * minD;
-      const vn = car.vx*nx + car.vy*ny;          // 沿法线的速度
+      const vn = car.vx*nx + car.vy*ny;
       const hitV = Math.abs(vn);
       if (hitV > 40){
-        const dmgHits = 1 + (hitV > 330 ? 1 : 0);
+        const dmgHits = 1 + Math.floor(clamp((hitV - 220) / 120, 0, 2));
         o.hp -= dmgHits;
         o.shake = 1;
         sfx(o.hp <= 0 ? 'crash' : 'thud');
         burst(o.x + nx*o.r*0.6, o.y + ny*o.r*0.6, o.hp <= 0 ? 16 : 7,
-              o.type === 'snowman' ? '#eef5fb' : (o.type === 'crate' || o.type === 'stack' ? '#a9763c' : '#8d7a63'),
-              90 + hitV * 0.3);
+              o.type === 'snowman' ? '#eef5fb' : '#a9763c', 90 + hitV * 0.3);
         if (o.hp <= 0){
-          // 碎掉：把躲在里面的火柴人放出来
-          S.ob.splice(i, 1);
-          for (const m of S.sm){
-            if (!m.dead && m.hideBy === o){ m.hideBy = null; m.state = 'chase'; }
+          for (const s of S.sm){
+            if (!s.dead && s.hideBy === o){ s.hideBy = null; s.state = 'roam'; s.shelterCd = 1.0; }
           }
+          S.ob.splice(i, 1); continue;
+        }
+      }
+      car.vx -= nx * vn * (1 + o.heavy); car.vy -= ny * vn * (1 + o.heavy);
+      car.vx *= 0.86; car.vy *= 0.86;
+    }
+  }
+
+  /* ---- 车撞城堡 ---- */
+  for (let i = S.castles.length - 1; i >= 0; i--){
+    const c = S.castles[i];
+    const dx = car.x - c.x, dy = car.y - c.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const minD = c.r + 24;
+    if (d < minD){
+      const nx = dx/d, ny = dy/d;
+      car.x = c.x + nx * minD; car.y = c.y + ny * minD;
+      const vn = car.vx*nx + car.vy*ny;
+      const hitV = Math.abs(vn);
+      if (hitV > 40){
+        const dmgHits = 1 + Math.floor(clamp((hitV - 220) / 120, 0, 2));
+        c.hp -= dmgHits; c.shake = 1;
+        sfx(c.hp <= 0 ? 'crash' : 'thud');
+        burst(c.x + nx*c.r*0.6, c.y + ny*c.r*0.6, c.hp <= 0 ? 20 : 9,
+              c.hp <= 0 ? '#9b9281' : '#8d8577', 90 + hitV * 0.3);
+        if (c.hp <= 0){
+          for (let k = 0; k < 2; k++){
+            const id = c.slots[k];
+            c.slots[k] = null;
+            const m = S.sm.find(o => o.id === id && !o.dead);
+            if (m){ m.castleRef = null; m.slot = -1; m.state = 'roam'; m.mound = -1; }
+          }
+          if (c.site){
+            const ix = S.sites.indexOf(c.site);
+            if (ix >= 0) S.sites.splice(ix, 1);
+            c.site = null;
+          }
+          S.castles.splice(i, 1);
           continue;
         }
       }
-      // 反弹 + 减速
-      car.vx -= nx * vn * (1 + o.heavy); car.vy -= ny * vn * (1 + o.heavy);
+      car.vx -= nx * vn * (1 + 0.15); car.vy -= ny * vn * (1 + 0.15);
       car.vx *= 0.86; car.vy *= 0.86;
     }
   }
@@ -538,26 +1132,28 @@ function stepWorld(dt){
   /* ---- 车撞火柴人 ---- */
   for (const m of S.sm){
     if (m.dead) continue;
+    if (m.state === 'hide') continue;               // 藏在雪人/箱子里，撞不到
+    if (Math.abs(m.z - car.z) > 26) continue;
     const dx = m.x - car.x, dy = m.y - car.y;
     const d = Math.hypot(dx, dy) || 1;
     if (d < 34){
       if (speed > 80){
         m.dead = true; S.killed++;
+        releaseSlot(m); m.mound = -1; m.hideBy = null;
         car.vx *= 0.94; car.vy *= 0.94;
         sfx('crash');
-        // 散架：头、身、两条腿、棍子
         const base = Math.atan2(dy, dx);
         for (let k = 0; k < 7; k++){
           const a2 = base + rnd(-0.9, 0.9);
           S.parts.push({
-            x:m.x, y:m.y, vx:Math.cos(a2)*rnd(80,260), vy:Math.sin(a2)*rnd(80,260),
-            z:rnd(10,30), vz:rnd(90,220), life:rnd(0.6,1.1), t:0,
-            type:(k === 0 ? 'head' : (k === 6 ? 'stick' : 'limb')), ang:rnd(0,6.28), spin:rnd(-12,12),
+            x: m.x, y: m.y, vx: Math.cos(a2)*rnd(80, 260), vy: Math.sin(a2)*rnd(80, 260),
+            z: rnd(10, 30), vz: rnd(90, 220), life: rnd(0.6, 1.1), t: 0,
+            type: (k === 0 ? 'head' : (k === 6 ? 'pebble' : 'limb')),
+            color: '#8d8d8d', ang: rnd(0, 6.28), spin: rnd(-12, 12),
           });
         }
-        if (S.sm.every(x => x.dead)) winLevel();
+        if (S.sm.every(o => o.dead)) winLevel();
       } else {
-        // 推着走
         m.x = car.x + dx/d * 34; m.y = car.y + dy/d * 34;
       }
     }
@@ -573,15 +1169,24 @@ function stepWorld(dt){
     if (p.t > p.life) S.parts.splice(i, 1);
   }
   if (car.slip > 0.5 && Math.random() < 0.4){
-    S.marks.push({ x:car.x, y:car.y, r:8 + Math.random()*6, a:0.16 });
-    if (S.marks.length > 300) S.marks.shift();
+    S.marks.push({ x: car.x, y: car.y, r: 8 + Math.random()*6 });
+    if (S.marks.length > 320) S.marks.shift();
   }
+
+  /* ---- 四面楚歌：前后都动不了 + 还在挨打，持续 6 秒就判负 ---- */
+  const wantsMove = Math.abs(C.throttle) > 0.35;
+  if (wantsMove && speed < 36 && S.hitT < 3.5) S.stuckT += dt;
+  else S.stuckT = Math.max(0, S.stuckT - dt*1.6);
+  if (S.stuckT >= 6) failLevel();
 
   /* ---- 镜头 ---- */
   S.cam.x += (car.x + car.vx*0.22 - S.cam.x) * Math.min(1, dt*4);
   S.cam.y += (car.y + car.vy*0.22 - S.cam.y) * Math.min(1, dt*3);
-  S.cam.x = clamp(S.cam.x, W/2, L.bounds.x1 - W/2);
-  S.cam.y = clamp(S.cam.y, H*0.15 + 60, L.bounds.y1 - 60);
+  const B = L.bounds;
+  S.cam.x = clamp(S.cam.x, B.x0 + W/2 - 60, B.x1 - W/2 + 60);
+  const yMin = B.y0 + 0.032*H;
+  const yMax = B.y1 - (0.48*H - 40)/TILT;
+  S.cam.y = clamp(S.cam.y, yMin, Math.max(yMin, yMax));
 
   S.time += dt;
 }
@@ -590,9 +1195,9 @@ function burst(x, y, n, color, spd){
   for (let i = 0; i < n; i++){
     const a = Math.random()*6.2832;
     S.parts.push({
-      x, y, vx:Math.cos(a)*rnd(30,spd), vy:Math.sin(a)*rnd(30,spd),
-      z:rnd(2,12), vz:rnd(40,140), life:rnd(0.3,0.8), t:0,
-      type:'bit', color, r:rnd(2,5), ang:rnd(0,6.28), spin:rnd(-8,8),
+      x, y, vx: Math.cos(a)*rnd(30, spd), vy: Math.sin(a)*rnd(30, spd),
+      z: rnd(2, 12), vz: rnd(40, 140), life: rnd(0.3, 0.8), t: 0,
+      type: 'bit', color, r: rnd(2, 5), ang: rnd(0, 6.28), spin: rnd(-8, 8),
     });
   }
 }
@@ -600,8 +1205,8 @@ function burst(x, y, n, color, spd){
 /* ============================================================
    投影 / 绘制
    ============================================================ */
-function proj(x, y){
-  return [ W/2 + (x - S.cam.x), H*0.52 + (y - S.cam.y)*TILT ];
+function proj(x, y, z){
+  return [ W/2 + (x - S.cam.x), H*0.52 + (y - S.cam.y)*TILT - (z || 0) ];
 }
 function hash(i, j){
   let n = (i*374761393 + j*668265263) ^ 0x5bf03635;
@@ -621,6 +1226,7 @@ function roundRect(c, x, y, w, h, r){
 function render(){
   const L = LEVELS[S.lv];
   const sc = SCENES[L.scene];
+  const B = L.bounds;
 
   // 天/远景
   const sky = ctx.createLinearGradient(0, 0, 0, H*0.52);
@@ -632,6 +1238,16 @@ function render(){
   gg.addColorStop(0, sc.g1); gg.addColorStop(0.45, sc.g2); gg.addColorStop(1, sc.g3);
   ctx.fillStyle = gg; ctx.fillRect(0, H*0.5 - 2, W, H*0.5 + 2);
 
+  // 场地外压暗（边界一眼看清）
+  const bx0 = W/2 + (B.x0 - S.cam.x), bx1 = W/2 + (B.x1 - S.cam.x);
+  const by0 = H*0.52 + (B.y0 - S.cam.y)*TILT, by1 = H*0.52 + (B.y1 - S.cam.y)*TILT;
+  ctx.fillStyle = 'rgba(9,7,5,.84)';
+  const gy0 = Math.max(H*0.5, by0), gy1 = Math.min(H, by1);
+  if (by0 > H*0.5) ctx.fillRect(0, H*0.5, W, by0 - H*0.5);
+  if (by1 < H) ctx.fillRect(0, by1, W, H - by1);
+  if (bx0 > 0 && gy1 > gy0) ctx.fillRect(0, gy0, bx0, gy1 - gy0);
+  if (bx1 < W && gy1 > gy0) ctx.fillRect(bx1, gy0, W - bx1, gy1 - gy0);
+
   // 地面纹理点
   const cell = 90;
   const x0 = Math.floor((S.cam.x - W)/cell), x1 = Math.ceil((S.cam.x + W)/cell);
@@ -640,6 +1256,7 @@ function render(){
     for (let j = y0; j <= y1; j++){
       const h1 = hash(i, j), h2 = hash(i + 91, j + 17);
       const wx = i*cell + h1*cell, wy = j*cell + h2*cell;
+      if (wx < B.x0 || wx > B.x1 || wy < B.y0 || wy > B.y1) continue;
       const [sx, sy] = proj(wx, wy);
       if (sy < H*0.5 - 4) continue;
       ctx.fillStyle = h1 > 0.5 ? sc.dot1 : sc.dot2;
@@ -649,39 +1266,36 @@ function render(){
     }
   }
 
+  // 滑坑（深色、明显；快干的时候变淡；分地面 / 高台两层画）
+  drawPuddles(0);
+
+  // 高台
+  for (const md of S.mounds) drawMound(md);
+
+  drawPuddles(1);
+
   // 车辙
   for (const m of S.marks){
     const [sx, sy] = proj(m.x, m.y);
-    ctx.fillStyle = 'rgba(40,28,16,.28)';
+    ctx.fillStyle = 'rgba(40,28,16,.26)';
     ctx.beginPath(); ctx.ellipse(sx, sy, m.r, m.r*TILT, 0, 0, 6.2832); ctx.fill();
   }
 
-  // 陷阱（故意做得很显眼：亮圈 + 湿光）
-  for (const t of S.traps){
-    const [sx, sy] = proj(t.x, t.y);
-    ctx.save(); ctx.translate(sx, sy); ctx.scale(1, t.ry/t.rx);
-    const g = ctx.createRadialGradient(0, 0, t.rx*0.2, 0, 0, t.rx);
-    g.addColorStop(0, sc.trapEdge); g.addColorStop(0.55, sc.trap); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.beginPath(); ctx.arc(0, 0, t.rx, 0, 6.2832);
-    ctx.fillStyle = g; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 2.4; ctx.stroke();
-    ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.6;
-    for (let k = 1; k <= 2; k++){
-      ctx.beginPath(); ctx.arc(0, 0, t.rx*(0.35 + k*0.22), 0.4, 2.2); ctx.stroke();
-    }
-    ctx.restore();
-    // 头顶小字，怕你看不见
-    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.font = '11px serif'; ctx.textAlign = 'center';
-    ctx.fillText('滑', sx, sy - t.ry*TILT - 6);
-  }
+  // 栅栏
+  drawFence();
+
+  // 工地
+  for (const s of S.sites) drawSite(s);
 
   // 地上的东西按 y 排序（远先画）
   const items = [];
-  for (const o of S.ob) items.push({ y:o.y, kind:'ob', o });
-  for (const m of S.sm) if (!m.dead) items.push({ y:m.y, kind:'sm', m });
-  items.sort((a, b) => a.y - b.y);
+  for (const o of S.ob) items.push({ y:o.y, pr:1, kind:'ob', o });
+  for (const c of S.castles) items.push({ y:c.y, pr:0, kind:'castle', c });
+  for (const m of S.sm) if (!m.dead) items.push({ y:m.y, pr:2, kind:'sm', m });
+  items.sort((a, b) => (a.y - b.y) || (a.pr - b.pr));
   for (const it of items){
     if (it.kind === 'ob') drawObstacle(it.o);
+    else if (it.kind === 'castle') drawCastle(it.c);
     else drawStickman(it.m);
   }
 
@@ -706,40 +1320,34 @@ function render(){
   for (const p of S.parts){
     const [sx, sy] = proj(p.x, p.y);
     const alpha = Math.max(0, 1 - p.t/p.life);
+    ctx.globalAlpha = alpha;
     if (p.type === 'head'){
-      ctx.globalAlpha = alpha;
       ctx.fillStyle = '#1c1c1c';
       ctx.beginPath(); ctx.arc(sx, sy - p.z, 6, 0, 6.2832); ctx.fill();
     } else if (p.type === 'limb'){
-      ctx.globalAlpha = alpha;
       ctx.strokeStyle = '#1c1c1c'; ctx.lineWidth = 3; ctx.lineCap = 'round';
       const dx = Math.cos(p.ang)*9, dy = Math.sin(p.ang)*9;
       ctx.beginPath(); ctx.moveTo(sx - dx, sy - p.z - dy); ctx.lineTo(sx + dx, sy - p.z + dy); ctx.stroke();
-    } else if (p.type === 'stick'){
-      ctx.globalAlpha = alpha;
-      ctx.strokeStyle = '#7a5a33'; ctx.lineWidth = 2.5;
-      const dx = Math.cos(p.ang)*12, dy = Math.sin(p.ang)*12;
-      ctx.beginPath(); ctx.moveTo(sx - dx, sy - p.z - dy); ctx.lineTo(sx + dx, sy - p.z + dy); ctx.stroke();
+    } else if (p.type === 'pebble'){
+      ctx.fillStyle = '#8d8d8d';
+      ctx.beginPath(); ctx.arc(sx, sy - p.z, 4, 0, 6.2832); ctx.fill();
     } else {
-      ctx.globalAlpha = alpha;
       ctx.fillStyle = p.color || '#a9763c';
       ctx.beginPath(); ctx.arc(sx, sy - p.z, p.r || 3, 0, 6.2832); ctx.fill();
     }
     ctx.globalAlpha = 1;
   }
 
-  // 车
   drawCar();
 
-
-  // 屏幕边缘的指示箭头：还有几个火柴人没撞，别找瞎了
+  // 屏幕边缘箭头
   for (const m of S.sm){
     if (m.dead) continue;
-    const [mx, my] = proj(m.x, m.y);
+    const [mx, my] = proj(m.x, m.y, m.z);
     const pad = 34;
-    if (mx > pad && mx < W - pad && my > pad && my < H - pad) continue;   // 在屏内就不用指
+    if (mx > pad && mx < W - pad && my > pad && my < H - pad) continue;
     const cx = W/2, cy = H/2;
-    let dx = mx - cx, dy = (my - cy);
+    const dx = mx - cx, dy = my - cy;
     const len = Math.hypot(dx, dy) || 1;
     const kx = (W/2 - pad) / Math.max(1e-3, Math.abs(dx) / len);
     const ky = (H/2 - pad) / Math.max(1e-3, Math.abs(dy) / len);
@@ -748,45 +1356,202 @@ function render(){
     const ang = Math.atan2(dy, dx);
     ctx.save();
     ctx.translate(px, py); ctx.rotate(ang);
-    ctx.globalAlpha = m.state === 'hide' ? 0.45 : 0.85;
-    ctx.fillStyle = m.state === 'hide' ? '#9fb6c8' : '#f2c14e';
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = m.role === 'breeder' ? '#ff6b4a' : '#f2c14e';
     ctx.beginPath();
     ctx.moveTo(9, 0); ctx.lineTo(-5, -6); ctx.lineTo(-5, 6);
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 
-  // 被砸中的红闪
   if (car.hurtFlash > 0){
     ctx.fillStyle = `rgba(200,40,30,${0.22*car.hurtFlash})`;
     ctx.fillRect(0, 0, W, H);
   }
 }
 
+/* ---------------- 滑坑 ---------------- */
+function drawPuddles(layer){
+  const sc = SCENES[LEVELS[S.lv].scene];
+  for (const t of S.puddles){
+    const onTop = (t.z || 0) > 10;
+    if ((layer === 1) !== onTop) continue;
+    const [sx, sy] = proj(t.x, t.y, t.z);
+    const fade = Math.min(1, (t.life - t.age) / 4);
+    ctx.save(); ctx.globalAlpha = Math.max(0, fade);
+    ctx.translate(sx, sy); ctx.scale(1, t.ry/t.rx);
+    const g = ctx.createRadialGradient(0, 0, t.rx*0.15, 0, 0, t.rx);
+    g.addColorStop(0, sc.pud); g.addColorStop(0.72, sc.pud); g.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.beginPath(); ctx.arc(0, 0, t.rx, 0, 6.2832);
+    ctx.fillStyle = g; ctx.fill();
+    ctx.strokeStyle = sc.pudEdge; ctx.lineWidth = 2; ctx.globalAlpha = 0.65 * Math.max(0, fade);
+    ctx.beginPath(); ctx.arc(0, 0, t.rx*0.86, 0.4, 2.0); ctx.stroke();
+    ctx.globalAlpha = 0.4 * Math.max(0, fade); ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(0, 0, t.rx*0.55, 3.4, 4.9); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+/* ---------------- 高台 ---------------- */
+function mixHex(a, b, t){
+  const pa = [parseInt(a.slice(1,3),16), parseInt(a.slice(3,5),16), parseInt(a.slice(5,7),16)];
+  const pb = [parseInt(b.slice(1,3),16), parseInt(b.slice(3,5),16), parseInt(b.slice(5,7),16)];
+  const c = pa.map((v, i) => Math.round(v + (pb[i] - v) * t));
+  return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')';
+}
+
+function drawMound(md){
+  const sc = SCENES[LEVELS[S.lv].scene];
+  const [sx, sy] = proj(md.x, md.y);
+  const rx = md.rx, ry = md.ry*TILT, h = md.h;
+
+  // 影子
+  ctx.fillStyle = 'rgba(0,0,0,.26)';
+  ctx.beginPath(); ctx.ellipse(sx, sy + 5, rx*1.03, ry*1.03, 0, 0, 6.2832); ctx.fill();
+
+  // 小山坡：一圈圈叠上去的缓坡，不是圆台
+  const layers = [
+    { k:1.00, z:0.00, t:0.00 },
+    { k:0.88, z:0.20, t:0.22 },
+    { k:0.74, z:0.45, t:0.48 },
+    { k:0.58, z:0.70, t:0.74 },
+    { k:0.40, z:0.90, t:1.00 },
+  ];
+  for (const L2 of layers){
+    ctx.beginPath();
+    ctx.ellipse(sx, sy - h*L2.z, rx*L2.k, ry*L2.k, 0, 0, 6.2832);
+    ctx.fillStyle = mixHex(sc.moundSide, sc.moundTop, L2.t);
+    ctx.fill();
+  }
+  // 坡顶柔光
+  ctx.beginPath(); ctx.ellipse(sx, sy - h*0.90, rx*0.4, ry*0.4, 0, 0, 6.2832);
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 2; ctx.stroke();
+
+  // 坡上零星草/石
+  for (let k = 0; k < 6; k++){
+    const a = hash(md.x + k*7, md.y + k*3)*6.2832;
+    const rr = 0.15 + hash(k, md.x)*0.6;
+    const zk = clamp(1 - rr*rr, 0, 1) * 0.9;
+    const px = sx + Math.cos(a)*rx*rr, py = sy - h*zk + Math.sin(a)*ry*rr;
+    ctx.fillStyle = 'rgba(0,0,0,.14)';
+    ctx.beginPath(); ctx.ellipse(px, py, 4 + hash(k, 9)*4, 2.5, 0, 0, 6.2832); ctx.fill();
+  }
+}
+
+/* ---------------- 栅栏 ---------------- */
+function drawFence(){
+  const L = LEVELS[S.lv], sc = SCENES[L.scene];
+  const B = L.bounds;
+  const B_ = SCENES[L.scene];
+  const iron = B_.fence === 'iron';
+  const postCol = iron ? sc.iron : sc.wood;
+  const railCol = iron ? '#6a7480' : sc.woodDark;
+  const PH = iron ? 32 : 26;
+  const step = 130;
+
+  const drawPost = (wx, wy) => {
+    const [sx, sy] = proj(wx, wy);
+    ctx.strokeStyle = postCol; ctx.lineWidth = iron ? 3 : 4; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx, sy - PH); ctx.stroke();
+    if (iron){
+      ctx.fillStyle = postCol;
+      ctx.beginPath(); ctx.moveTo(sx, sy - PH - 8); ctx.lineTo(sx + 3.5, sy - PH); ctx.lineTo(sx - 3.5, sy - PH); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.fillStyle = sc.woodDark;
+      ctx.beginPath(); ctx.arc(sx, sy - PH, 3.5, 0, 6.2832); ctx.fill();
+    }
+  };
+  const rail = (a, b) => {
+    ctx.strokeStyle = railCol; ctx.lineWidth = iron ? 2 : 2.6;
+    for (const off of [PH - 7, PH - 17]){
+      ctx.beginPath(); ctx.moveTo(a[0], a[1] - off); ctx.lineTo(b[0], b[1] - off); ctx.stroke();
+    }
+  };
+
+  // 上下两条
+  for (const wy of [B.y0, B.y1]){
+    const xa = Math.max(B.x0, S.cam.x - W/2 - step);
+    const xb = Math.min(B.x1, S.cam.x + W/2 + step);
+    let prev = null;
+    for (let wx = Math.ceil(xa/step)*step; wx <= xb; wx += step){
+      const p = proj(wx, wy);
+      if (prev) rail(prev, p);
+      drawPost(wx, wy);
+      prev = p;
+    }
+  }
+  // 左右两条
+  for (const wx of [B.x0, B.x1]){
+    const ya = Math.max(B.y0, S.cam.y - H/TILT - 100);
+    const yb = Math.min(B.y1, S.cam.y + H/TILT + 100);
+    let prev = null;
+    for (let wy = Math.ceil(ya/step)*step; wy <= yb; wy += step){
+      const p = proj(wx, wy);
+      if (prev) rail(prev, p);
+      drawPost(wx, wy);
+      prev = p;
+    }
+  }
+}
+
+/* ---------------- 工地 ---------------- */
+function drawSite(s){
+  if (s.castle) return;
+  const [sx, sy] = proj(s.x, s.y);
+  const L = LEVELS[S.lv];
+  const p = clamp(s.builder !== null ? s.t / L.buildTime : 0, 0, 1);
+  ctx.strokeStyle = 'rgba(255,240,200,.22)'; ctx.setLineDash([6, 7]); ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(sx, sy, 54, 54*TILT, 0, 0, 6.2832); ctx.stroke();
+  ctx.setLineDash([]);
+  if (s.builder !== null){
+    const hh = 14 + p*58;
+    ctx.strokeStyle = '#6d4d2b'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    for (const dx of [-30, 30]){
+      ctx.beginPath(); ctx.moveTo(sx + dx, sy); ctx.lineTo(sx + dx, sy - hh); ctx.stroke();
+    }
+    ctx.strokeStyle = '#8a6438'; ctx.lineWidth = 2;
+    for (let k = 1; k <= 3; k++){
+      const yy = sy - hh*k/3;
+      ctx.beginPath(); ctx.moveTo(sx - 30, yy); ctx.lineTo(sx + 30, yy); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(sx - 28, sy - hh - 16, 56, 5);
+    ctx.fillStyle = '#e0b45a'; ctx.fillRect(sx - 28, sy - hh - 16, 56*p, 5);
+  }
+}
+
+/* ---------------- 火柴人 ---------------- */
 function drawStickman(m){
-  const [sx, sy] = proj(m.x, m.y);
-  const wob = Math.sin(m.wob) * 2.2;                 // 走路摆动
+  const [sx, sy0] = proj(m.x, m.y);
+  const sy = sy0 - m.z;
+  const wob = Math.sin(m.wob) * 2.2;
   const hidden = m.state === 'hide';
+  const inCastle = m.state === 'castle';
 
   ctx.save();
-  // 影子
+  // 影子（跟着高度走，台上的人影落在台面）
   ctx.fillStyle = 'rgba(0,0,0,.28)';
   ctx.beginPath(); ctx.ellipse(sx, sy, 12, 12*TILT, 0, 0, 6.2832); ctx.fill();
+  if (hidden) ctx.globalAlpha = 0.45;
 
-  if (hidden){ ctx.globalAlpha = 0.55; }
-
-  const top = sy - 34;                                // 头顶
+  const top = sy - 33;
   ctx.strokeStyle = '#17171a'; ctx.lineWidth = 3; ctx.lineCap = 'round';
   // 腿
   ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx - 6 + wob, sy); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx + 6 - wob, sy); ctx.stroke();
   // 身
   ctx.beginPath(); ctx.moveTo(sx, sy - 16); ctx.lineTo(sx, sy - 28); ctx.stroke();
-  // 手 + 棍子
-  const armUp = m.state === 'chase' ? Math.sin(m.wob*1.3) * 5 : 0;
+  // 手
+  const armUp = inCastle ? -4 : (m.state === 'flee' ? Math.sin(m.wob*1.3)*4 : Math.sin(m.wob*1.3)*4);
   ctx.beginPath(); ctx.moveTo(sx, sy - 25); ctx.lineTo(sx + 9, sy - 30 + armUp); ctx.stroke();
-  ctx.strokeStyle = '#8a6534'; ctx.lineWidth = 2.6;
-  ctx.beginPath(); ctx.moveTo(sx + 7, sy - 32 + armUp); ctx.lineTo(sx + 20, sy - 22 + armUp); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(sx, sy - 25); ctx.lineTo(sx - 8, sy - 28 - armUp*0.5); ctx.stroke();
+  // 攻击者手里有石头；生育者空手，脖子上系红带
+  if (m.role === 'thrower'){
+    ctx.fillStyle = '#3d3d3d';
+    ctx.beginPath(); ctx.arc(sx + 15, sy - 30 + armUp, 4.2, 0, 6.2832); ctx.fill();
+  } else {
+    ctx.strokeStyle = '#c0392b'; ctx.lineWidth = 2.6;
+    ctx.beginPath(); ctx.moveTo(sx - 5, sy - 27); ctx.lineTo(sx + 5, sy - 27); ctx.stroke();
+  }
   // 头
   ctx.fillStyle = '#17171a';
   ctx.beginPath(); ctx.arc(sx, sy - 33, 6, 0, 6.2832); ctx.fill();
@@ -796,39 +1561,34 @@ function drawStickman(m){
 function drawObstacle(o){
   const [sx, sy] = proj(o.x, o.y);
   const sh = o.shake * Math.sin(S.time * 40) * 3;
-  const s = 0.4 + 0.6 * o.born;                      // 盖房时从地里长出来
+  const s = 0.4 + 0.6 * o.born;
   const r = o.r * s, h = o.h * s;
   const hpK = o.hp / o.maxHp;
 
-  // 影子
   ctx.fillStyle = 'rgba(0,0,0,.3)';
   ctx.beginPath(); ctx.ellipse(sx + sh, sy, r, r*TILT, 0, 0, 6.2832); ctx.fill();
 
   if (o.type === 'crate' || o.type === 'stack'){
     const crateH = o.type === 'stack' ? 26 : 21;
-    const topH = o.type === 'stack' ? 3 : 1;
+    const topH = o.type === 'stack' ? 2 : 1;
     for (let k = 0; k < topH; k++){
       const yy = sy - h + k * (crateH + 2);
-      // 正面
       ctx.fillStyle = k === 0 ? '#b5803f' : '#a06f34';
       ctx.fillRect(sx - r + sh, yy, r*2, crateH);
       ctx.strokeStyle = '#6b451f'; ctx.lineWidth = 2;
       ctx.strokeRect(sx - r + sh, yy, r*2, crateH);
-      // 交叉板条
       ctx.beginPath();
       ctx.moveTo(sx - r + sh + 3, yy + 3); ctx.lineTo(sx + r + sh - 3, yy + crateH - 3);
       ctx.moveTo(sx + r + sh - 3, yy + 3); ctx.lineTo(sx - r + sh + 3, yy + crateH - 3);
       ctx.stroke();
-      // 顶面
       ctx.fillStyle = '#c8944f';
       ctx.beginPath();
       ctx.moveTo(sx - r + sh, yy); ctx.lineTo(sx - r + 9 + sh, yy - 9);
       ctx.lineTo(sx + r + 9 + sh, yy - 9); ctx.lineTo(sx + r + sh, yy);
       ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#6b451f'; ctx.stroke();
     }
-    // 裂了没
-    if (hpK < 0.75){ crack(sx + sh, sy - h*0.5, r, 1); }
-    if (hpK <= 0.4){ crack(sx + sh + 8, sy - h*0.7, r*0.7, 2); }
+    if (hpK < 0.75) crack(sx + sh, sy - h*0.5, r, 1);
+    if (hpK <= 0.4) crack(sx + sh + 8, sy - h*0.7, r*0.7, 2);
   }
 
   if (o.type === 'snowman'){
@@ -840,7 +1600,6 @@ function drawObstacle(o){
     }
     if (hpK > 0.65){
       ctx.beginPath(); ctx.arc(sx + sh, sy - b*1.95, hd, 0, 6.2832); ctx.fill(); ctx.stroke();
-      // 眼睛 + 胡萝卜鼻
       ctx.fillStyle = '#222';
       ctx.beginPath(); ctx.arc(sx + sh - 4, sy - b*2.05, 1.6, 0, 6.2832); ctx.fill();
       ctx.beginPath(); ctx.arc(sx + sh + 4, sy - b*2.05, 1.6, 0, 6.2832); ctx.fill();
@@ -850,54 +1609,92 @@ function drawObstacle(o){
       ctx.lineTo(sx + sh + (o.x > car.x ? 15 : -15), sy - b*1.9);
       ctx.lineTo(sx + sh + (o.x > car.x ? 5 : -5), sy - b*1.85);
       ctx.fill();
-      // 帽子
       ctx.fillStyle = '#2b2b33';
       ctx.fillRect(sx + sh - hd*0.9, sy - b*2.4, hd*1.8, 4);
       ctx.fillRect(sx + sh - hd*0.55, sy - b*2.75, hd*1.1, hd*0.9);
     }
   }
+}
 
-  if (o.type === 'house' || o.type === 'castle'){
-    const isCastle = o.type === 'castle';
-    const bodyH = isCastle ? h*0.66 : h*0.62;
-    // 墙
-    ctx.fillStyle = isCastle ? '#8d8577' : '#b9a98d';
+function drawCastle(c){
+  const [sx, sy] = proj(c.x, c.y);
+  const sh = c.shake * Math.sin(S.time * 40) * 3;
+  const s = 0.55 + 0.45 * c.born;
+  const r = c.r * s, h = c.h * s;
+  const hpK = c.hp / c.maxHp;
+  const isHouse = c.kind === 'house';
+  const bodyH = isHouse ? h*0.62 : h*0.66;
+
+  ctx.fillStyle = 'rgba(0,0,0,.32)';
+  ctx.beginPath(); ctx.ellipse(sx + sh, sy, r, r*TILT, 0, 0, 6.2832); ctx.fill();
+
+  if (isHouse){
+    // 先是房子：小、木头墙、尖顶
+    ctx.fillStyle = '#b9a98d';
     ctx.fillRect(sx - r + sh, sy - bodyH, r*2, bodyH);
     ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2;
     ctx.strokeRect(sx - r + sh, sy - bodyH, r*2, bodyH);
-    // 屋顶
-    ctx.fillStyle = isCastle ? '#6d6558' : '#8a5a3a';
+    ctx.strokeStyle = 'rgba(90,60,30,.35)'; ctx.lineWidth = 1.5;
+    for (let k = 1; k <= 2; k++){
+      const yy = sy - bodyH + bodyH*k/3;
+      ctx.beginPath(); ctx.moveTo(sx - r + sh + 2, yy); ctx.lineTo(sx + r + sh - 2, yy); ctx.stroke();
+    }
+    ctx.fillStyle = '#8a5a3a';
+    ctx.beginPath();
+    ctx.moveTo(sx - r - 5 + sh, sy - bodyH);
+    ctx.lineTo(sx + sh, sy - h);
+    ctx.lineTo(sx + r + 5 + sh, sy - bodyH);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.stroke();
+    ctx.fillStyle = 'rgba(30,20,12,.75)';
+    ctx.fillRect(sx - 7 + sh, sy - bodyH*0.55, 14, bodyH*0.55);
+  } else {
+    // 城堡：石墙、垭口、塔楼
+    ctx.fillStyle = '#8d8577';
+    ctx.fillRect(sx - r + sh, sy - bodyH, r*2, bodyH);
+    ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2;
+    ctx.strokeRect(sx - r + sh, sy - bodyH, r*2, bodyH);
+    ctx.fillStyle = '#6d6558';
     ctx.beginPath();
     ctx.moveTo(sx - r - 6 + sh, sy - bodyH);
-    ctx.lineTo(sx + sh, sy - h - (isCastle ? 0 : 0));
+    ctx.lineTo(sx + sh, sy - h);
     ctx.lineTo(sx + r + 6 + sh, sy - bodyH);
     ctx.closePath(); ctx.fill();
-    // 城堡：垛口 + 两座塔
-    if (isCastle){
-      ctx.fillStyle = '#8d8577';
-      for (let k = 0; k < 5; k++){
-        ctx.fillRect(sx - r + sh + k*(r*2/5), sy - bodyH - 8, r*2/5 - 5, 8);
-      }
-      ctx.fillRect(sx - r - 4 + sh, sy - bodyH - 30, 16, 30);
-      ctx.fillRect(sx + r - 12 + sh, sy - bodyH - 30, 16, 30);
-      ctx.fillStyle = '#6d6558';
-      ctx.beginPath();
-      ctx.moveTo(sx - r - 6 + sh, sy - bodyH - 30);
-      ctx.lineTo(sx - r + 4 + sh, sy - bodyH - 46);
-      ctx.lineTo(sx + r - 4 + sh, sy - bodyH - 46);
-      ctx.lineTo(sx + r + 6 + sh, sy - bodyH - 30);
-      ctx.closePath(); ctx.fill();
-    }
-    // 门 / 窗
+    ctx.fillStyle = '#8d8577';
+    for (let k = 0; k < 5; k++) ctx.fillRect(sx - r + sh + k*(r*2/5), sy - bodyH - 8, r*2/5 - 5, 8);
+    ctx.fillRect(sx - r - 4 + sh, sy - bodyH - 30, 16, 30);
+    ctx.fillRect(sx + r - 12 + sh, sy - bodyH - 30, 16, 30);
+    ctx.fillStyle = '#6d6558';
+    ctx.beginPath();
+    ctx.moveTo(sx - r - 6 + sh, sy - bodyH - 30);
+    ctx.lineTo(sx - r + 4 + sh, sy - bodyH - 46);
+    ctx.lineTo(sx + r - 4 + sh, sy - bodyH - 46);
+    ctx.lineTo(sx + r + 6 + sh, sy - bodyH - 30);
+    ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(30,20,12,.75)';
     ctx.fillRect(sx - 8 + sh, sy - bodyH*0.55, 16, bodyH*0.55);
-    if (!isCastle) ctx.fillRect(sx + r*0.45 + sh, sy - bodyH*0.75, 10, 10);
-    // 受损裂纹
-    if (hpK < 0.8) crack(sx + sh, sy - bodyH*0.5, r*0.7, 1);
-    if (hpK < 0.5) crack(sx - r*0.4 + sh, sy - bodyH*0.7, r*0.5, 2);
-    if (hpK < 0.28) crack(sx + r*0.3 + sh, sy - bodyH*0.35, r*0.4, 3);
+  }
+  if (hpK < 0.8) crack(sx + sh, sy - bodyH*0.5, r*0.7, 1);
+  if (hpK < 0.55) crack(sx - r*0.4 + sh, sy - bodyH*0.7, r*0.5, 2);
+  if (hpK <= 0.35) crack(sx + r*0.3 + sh, sy - bodyH*0.35, r*0.4, 3);
+
+  // 两个占位：亮 = 有生育者；有一个就能开火
+  const occ = (c.slots[0] !== null ? 1 : 0) + (c.slots[1] !== null ? 1 : 0);
+  const py = sy - h - 20;
+  for (let k = 0; k < 2; k++){
+    ctx.beginPath(); ctx.arc(sx - 6 + k*12, py, 4, 0, 6.2832);
+    ctx.fillStyle = c.slots[k] !== null ? '#ffb347' : 'rgba(0,0,0,.5)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  if (occ >= 1){
+    ctx.globalAlpha = 0.35 + 0.25*Math.sin(S.time*6);
+    ctx.strokeStyle = isHouse ? '#d99b45' : '#ffb347'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(sx, sy - h*0.5, r + 6, (r + 6)*TILT, 0, 0, 6.2832); ctx.stroke();
+    ctx.globalAlpha = 1;
   }
 }
+
 function crack(x, y, r, n){
   ctx.strokeStyle = 'rgba(20,14,8,.6)'; ctx.lineWidth = 2;
   ctx.beginPath();
@@ -911,11 +1708,12 @@ function crack(x, y, r, n){
 
 /* ---------------- 卡丁车 ---------------- */
 function drawCar(){
-  const [sx, sy] = proj(car.x, car.y);
+  const [sx, sy0] = proj(car.x, car.y);
+  const sy = sy0 - car.z;
   const lift = 16;
 
   ctx.save();
-  ctx.translate(sx, sy); ctx.scale(1, TILT); ctx.rotate(car.a);
+  ctx.translate(sx, sy0); ctx.scale(1, TILT); ctx.rotate(car.a);
   ctx.fillStyle = 'rgba(0,0,0,.45)';
   roundRect(ctx, -38, -23, 82, 46, 14); ctx.fill();
   ctx.restore();
@@ -960,7 +1758,6 @@ function drawCar(){
   layer(lift - 5, '#a01414', '#5d0c0c', '#0a0a0a', '#14161a');
   layer(lift,     '#e4322f', '#ab1818', '#1b1b1b', '#22252b');
 
-  // 战损：越打越破，车身上多几道白痕
   if (car.dmg > 5){
     ctx.save();
     ctx.translate(sx, sy - lift); ctx.scale(1, TILT); ctx.rotate(car.a);
@@ -976,7 +1773,6 @@ function drawCar(){
     ctx.restore();
   }
 
-  // 干地/雪地扬尘
   if (car.slip > 0.4){
     ctx.save();
     ctx.globalAlpha = Math.min(0.32, car.slip*0.3);
@@ -1104,7 +1900,6 @@ function schedMusic(){
   }
 }
 
-// 一次性音效
 function sfx(kind){
   if (!A.ctx || !A.on) return;
   const ac = A.ctx, t = ac.currentTime;
@@ -1135,6 +1930,11 @@ function sfx(kind){
     case 'hit':     tone(320, 180, 0.10, 0.22, 'square'); noise(0.08, 700, 1.0, 0.16); break;
     case 'build':   tone(420, 520, 0.14, 0.16, 'triangle'); break;
     case 'throw':   noise(0.12, 300, 1.0, 0.10); break;
+    case 'spawn':   tone(460, 640, 0.10, 0.12, 'triangle'); break;
+    case 'pee':     noise(0.07, 700, 2.5, 0.05); break;
+    case 'flee':    tone(380, 620, 0.16, 0.10, 'triangle'); break;
+    case 'climb':   noise(0.18, 420, 1.0, 0.16); tone(170, 90, 0.16, 0.16); break;
+    case 'fence':   noise(0.16, 260, 0.9, 0.22); tone(140, 70, 0.14, 0.20); break;
   }
 }
 
@@ -1196,7 +1996,7 @@ function joyMove(e){
 function levMove(e){
   const r = levEl.getBoundingClientRect();
   const cy = r.top + r.height/2;
-  let dy = clamp(cy - e.clientY, -LS, LS);
+  const dy = clamp(cy - e.clientY, -LS, LS);
   levKnob.style.transform = `translate(0,${-dy}px)`;
   applyLever(dy / LS);
 }
@@ -1234,19 +2034,17 @@ function frame(t){
   const dt = Math.min(0.05, (t - last)/1000);
   last = t;
 
-  // 拉杆松手弹簧回中
   if (levId === null && levReleased && Math.abs(leverV) > 0.002){
     leverV *= Math.exp(-dt*9);
     applyLever(leverV);
     levKnob.style.transform = `translate(0,${-leverV*LS}px)`;
   }
-  // 摇杆有效弧跟着车头转
   joyArcEl.style.transform = `rotate(${90 + car.a*180/Math.PI}deg)`;
 
-  if (S.running && !S.won){
+  if (S.running && !S.won && !S.failed){
     accT += dt;
-    while (accT >= 1/120){ stepCar(1/120); stepWorld(1/120); accT -= 1/120; }
-  } else if (S.won){
+    while (accT >= 1/120 && S.running && !S.won && !S.failed){ stepCar(1/120); stepWorld(1/120); accT -= 1/120; }
+  } else if (S.won || S.failed){
     car.vx *= 0.95; car.vy *= 0.95;
     stepCar(1/120);
   }
@@ -1258,38 +2056,69 @@ function frame(t){
 }
 
 function updateHud(){
-  const left = S.sm.filter(m => !m.dead).length;
-  document.getElementById('smLeft').textContent = left + '/' + S.total;
+  let left = 0, br = 0;
+  for (const m of S.sm){ if (!m.dead){ left++; if (m.role === 'breeder') br++; } }
+  document.getElementById('smLeft').textContent = left;
+  document.getElementById('brLeft').textContent = br;
   const d = Math.round(car.dmg);
   document.getElementById('dmgBar').style.width = Math.min(100, d) + '%';
   document.getElementById('dmgTxt').textContent = d + '%';
   document.getElementById('timeTxt').textContent = S.time.toFixed(0) + 's';
+  const st = document.getElementById('stuckMsg');
+  if (st){
+    if (S.running && !S.won && !S.failed && S.stuckT > 1.0){
+      st.style.display = 'block';
+      st.textContent = '被围住了 ' + Math.max(0, 6 - S.stuckT).toFixed(1) + 's · 松油门倒车';
+    } else st.style.display = 'none';
+  }
 }
 
 /* ============================================================
    过关 / 结算
    ============================================================ */
-function ratingOf(dmg){
-  if (dmg <= 8)  return ['S', '毫发无伤'];
-  if (dmg <= 20) return ['A', '擦了一点皮'];
-  if (dmg <= 40) return ['B', '有点挂彩'];
-  if (dmg <= 65) return ['C', '鼻青脸肿'];
-  return ['D', '快散架了'];
+function ratingOf(dmg, time, par){
+  // 战损 65% + 用时 35%（par 之前不扣分，超时越久扣越多）
+  const timePen = clamp((time - par) / (par*1.5), 0, 1) * 100;
+  const score = dmg*0.65 + timePen*0.35;
+  if (score <= 15) return ['S', '毫发无伤', score];
+  if (score <= 35) return ['A', '擦了一点皮', score];
+  if (score <= 60) return ['B', '有点挂彩', score];
+  if (score <= 85) return ['C', '鼻青脸肿', score];
+  return ['D', '快散架了', score];
 }
 
 function winLevel(){
   S.won = true;
   const L = LEVELS[S.lv];
   const dmg = Math.round(car.dmg);
-  const [g, gl] = ratingOf(dmg);
+  const par = L.par || 120;
+  const [g, gl2, score] = ratingOf(dmg, S.time, par);
   document.getElementById('rTitle').textContent = L.name + ' · 清场';
   document.getElementById('rGrade').textContent = g;
-  document.getElementById('rGl').textContent = gl;
+  document.getElementById('rGrade').style.color = '#f2c14e';
+  document.getElementById('rGl').textContent = gl2 + ' · 综合 ' + Math.round(score) + ' 分';
   document.getElementById('rDmg').textContent = dmg + '%';
-  document.getElementById('rTime').textContent = S.time.toFixed(1) + 's';
+  document.getElementById('rTime').textContent = S.time.toFixed(1) + 's / 参考 ' + par + 's';
   document.getElementById('rKill').textContent = S.killed + ' 个';
   document.getElementById('result').style.display = 'flex';
   sfx('build');
+}
+
+function failLevel(){
+  if (S.failed || S.won) return;
+  S.failed = true; S.running = false;
+  C.steer = 0; C.throttle = 0; C.brake = 0; leverV = 0;
+  levKnob.style.transform = 'translate(0,0)'; levKnob.textContent = '空';
+  const L = LEVELS[S.lv];
+  document.getElementById('rTitle').textContent = L.name + ' · 四面楚歌';
+  document.getElementById('rGrade').textContent = '败';
+  document.getElementById('rGrade').style.color = '#e65454';
+  document.getElementById('rGl').textContent = '退也退不动，还在一直挨打——重来一次吧';
+  document.getElementById('rDmg').textContent = Math.round(car.dmg) + '%';
+  document.getElementById('rTime').textContent = S.time.toFixed(1) + 's';
+  document.getElementById('rKill').textContent = S.killed + ' 个';
+  document.getElementById('result').style.display = 'flex';
+  sfx('crash');
 }
 
 document.getElementById('rRetry').addEventListener('click', () => { loadLevel(S.lv); S.running = true; });
